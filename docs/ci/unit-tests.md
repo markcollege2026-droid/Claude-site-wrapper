@@ -1,8 +1,8 @@
 # JVM unit test report
 
-Generated 2026-12-08T21:00Z by `.github/workflows/android-build.yml` (run [48160028411](https://github.com/markcollege2026-droid/Claude-site-wrapper/actions/runs/48160028411)).
+Generated 2026-12-08T21:02Z by `.github/workflows/android-build.yml` (run [48160447912](https://github.com/markcollege2026-droid/Claude-site-wrapper/actions/runs/48160447912)).
 
-**70 test cases, 2 failed.**
+**70 test cases, 0 failed.**
 
 | class | test | result |
 | --- | --- | --- |
@@ -11,7 +11,7 @@ Generated 2026-12-08T21:00Z by `.github/workflows/android-build.yml` (run [48160
 | `ManifestPolicyTest` | `manifestIsLockedDown` | pass |
 | `ManifestPolicyTest` | `manifestHasNoDeepLinksAndNoQueries` | pass |
 | `ManifestPolicyTest` | `manifestRequestsOnlyNetworkPermissions` | pass |
-| `ManifestPolicyTest` | `networkSecurityConfigDocumentsTheSameHostsAsThePolicy` | FAIL |
+| `ManifestPolicyTest` | `networkSecurityConfigDocumentsTheSameHostsAsThePolicy` | pass |
 | `ManifestPolicyTest` | `noKeystoreIsCommitted` | pass |
 | `SourceInvariantsTest` | `everyWebViewIsCreatedThroughTheHardenedFactory` | pass |
 | `SourceInvariantsTest` | `incomingIntentsAreNeverUsedAsNavigation` | pass |
@@ -27,7 +27,7 @@ Generated 2026-12-08T21:00Z by `.github/workflows/android-build.yml` (run [48160
 | `EgressProxyTest` | `unknownHostIsRefusedWith403AndNoSocketIsOpened` | pass |
 | `EgressProxyTest` | `requestLineForLogsIsDefanged` | pass |
 | `EgressProxyTest` | `parsesOnlyWellFormedConnectRequests` | pass |
-| `EgressProxyTest` | `allowListedHostIsTunnelled` | FAIL |
+| `EgressProxyTest` | `allowListedHostIsTunnelled` | pass |
 | `AllowlistRegressionTest` | `mergeRefusesConflictingRoles` | pass |
 | `AllowlistRegressionTest` | `handoffHostsArePinned` | pass |
 | `AllowlistRegressionTest` | `mergeUnionsPathsButKeepsAWholeHostWhole` | pass |
