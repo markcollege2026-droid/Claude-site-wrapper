@@ -1,9 +1,9 @@
 # Instrumented compile log
 
-Generated 2026-12-08T22:38Z. `compileDebugAndroidTestJavaWithJavac` exit status: 0.
+Generated 2026-12-08T22:47Z. `compileDebugAndroidTestJavaWithJavac` exit status: 0.
 
 ```
-BUILD SUCCESSFUL in 1m 45s
+BUILD SUCCESSFUL in 2m
 ```
 
 ## Tail
@@ -15,8 +15,8 @@ Daemon will be stopped at the end of the build
 > Task :app:generateDebugBuildConfig
 > Task :app:javaPreCompileDebug
 > Task :app:generateDebugResValues
-> Task :app:checkDebugAarMetadata
 > Task :app:mapDebugSourceSetPaths
+> Task :app:checkDebugAarMetadata
 > Task :app:generateDebugResources
 > Task :app:packageDebugResources
 > Task :app:mergeDebugResources
@@ -27,8 +27,8 @@ Daemon will be stopped at the end of the build
 > Task :app:processDebugManifest
 > Task :app:preDebugAndroidTestBuild SKIPPED
 > Task :app:processDebugAndroidTestManifest
-> Task :app:processDebugManifestForPackage
 > Task :app:generateDebugAndroidTestBuildConfig
+> Task :app:processDebugManifestForPackage
 > Task :app:javaPreCompileDebugAndroidTest FROM-CACHE
 > Task :app:checkDebugAndroidTestAarMetadata
 > Task :app:generateDebugAndroidTestResValues FROM-CACHE
@@ -44,9 +44,9 @@ Note: Recompile with -Xlint:deprecation for details.
 
 > Task :app:bundleDebugClassesToCompileJar
 > Task :app:compileDebugAndroidTestJavaWithJavac
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__reactivecircus_android-emulator-runner-1796769408211.json
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__reactivecircus_android-emulator-runner-1796769961863.json
 [Incubating] Problems report is available at: file:///home/runner/work/Claude-site-wrapper/Claude-site-wrapper/build/reports/problems/problems-report.html
 
-BUILD SUCCESSFUL in 1m 45s
+BUILD SUCCESSFUL in 2m
 27 actionable tasks: 25 executed, 2 from cache
 ```
