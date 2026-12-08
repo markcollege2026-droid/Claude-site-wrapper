@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+    <item
+        android:id="@+id/action_reload"
+        android:title="@string/menu_reload"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_home"
+        android:title="@string/menu_home"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_immersive"
+        android:title="@string/menu_immersive_enter"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_app_lock"
+        android:title="@string/menu_app_lock_enable"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_sign_out"
+        android:title="@string/menu_sign_out"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_debug_geometry"
+        android:title="@string/menu_debug_geometry"
+        app:showAsAction="never" />
+</menu>

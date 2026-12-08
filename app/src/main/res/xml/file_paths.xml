@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Only completed, sanitized downloads inside files/completed/ can be shared via FileProvider. -->
+<paths>
+    <files-path name="completed_downloads" path="completed/" />
+</paths>

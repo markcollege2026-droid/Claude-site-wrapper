@@ -55,9 +55,9 @@ class DownloadPolicyTest {
 
     @Test
     fun activeDownloadMimesAreRejected() {
-        assertFalse(dl.acceptsActiveDownloadMime("text/html; charset=utf-8"))
-        assertFalse(dl.acceptsActiveDownloadMime("image/svg+xml"))
-        assertTrue(dl.acceptsActiveDownloadMime("application/pdf"))
-        assertTrue(dl.acceptsActiveDownloadMime("text/markdown"))
+        assertFalse(dl.isAllowedDownloadMime("text/html; charset=utf-8"))
+        assertFalse(dl.isAllowedDownloadMime("image/svg+xml"))
+        assertTrue(dl.isAllowedDownloadMime("application/pdf"))
+        assertTrue(dl.isAllowedDownloadMime("text/markdown"))
     }
 }

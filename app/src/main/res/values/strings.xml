@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Claude (Locked)</string>
+    <string name="host_waiting">Starting secure tunnel…</string>
+    <string name="host_verified">claude.ai · HTTPS</string>
+    <string name="host_auth_window">Sign-in · %1$s</string>
+    <string name="auth_window_label">Sign-in / connection window</string>
+    <string name="close_auth_window">Close sign-in window</string>
+
+    <string name="menu_reload">Reload</string>
+    <string name="menu_home">Return to Claude home</string>
+    <string name="menu_immersive_enter">Hide system bars</string>
+    <string name="menu_immersive_exit">Show system bars</string>
+    <string name="menu_app_lock_enable">Lock on background (device screen lock)</string>
+    <string name="menu_app_lock_disable">Disable background lock</string>
+    <string name="menu_sign_out">Clear Claude site data &amp; sign out</string>
+    <string name="menu_debug_geometry">Viewport summary (debug only)</string>
+
+    <string name="overlay_starting_title">Preparing locked-down network policy</string>
+    <string name="overlay_starting_body">WebView traffic stays paused until the loopback policy proxy is bound. There is no direct-network fallback.</string>
+    <string name="overlay_blocked_title">Navigation blocked by policy</string>
+    <string name="overlay_tls_title">Connection security failed</string>
+    <string name="overlay_safe_browsing_title">Unsafe page blocked</string>
+    <string name="overlay_proxy_title">Secure proxy unavailable</string>
+    <string name="overlay_network_title">Page could not be loaded</string>
+    <string name="overlay_detail">%1$s\n%2$s\nReason: %3$s</string>
+    <string name="action_return_home">Return to Claude</string>
+    <string name="action_retry">Retry verified page</string>
+
+    <string name="notice_blocked_host">Blocked %1$s (%2$s)</string>
+    <string name="notice_no_browser">No browser is available for this external link.</string>
+    <string name="notice_download_started">Downloading %1$s…</string>
+    <string name="notice_download_saved">Saved %1$s</string>
+    <string name="notice_download_failed">Download stopped: %1$s</string>
+    <string name="notice_open_download">Open %1$s</string>
+    <string name="notice_js_dialog_suppressed">Page dialog suppressed on %1$s</string>
+    <string name="notice_renderer_recovered">Web renderer restarted; returned to a verified Claude page.</string>
+    <string name="notice_picker_unavailable">No document picker is available on this device.</string>
+    <string name="notice_upload_rejected">Only read-granted document files from the system picker can be attached.</string>
+
+    <string name="js_dialog_title">%1$s says</string>
+    <string name="js_dialog_ok">OK</string>
+    <string name="js_dialog_cancel">Cancel</string>
+    <string name="js_dialog_prompt_hint">Response</string>
+
+    <string name="sign_out_title">Sign out of Claude?</string>
+    <string name="sign_out_body">Clears cookies, cache and local web storage in this wrapper, then reloads claude.ai.</string>
+    <string name="sign_out_confirm">Clear &amp; sign out</string>
+
+    <string name="lock_title">Unlock Claude</string>
+    <string name="lock_body">Authenticate with your device screen lock to return to your session.</string>
+    <string name="lock_unlock_action">Unlock</string>
+    <string name="lock_needs_device_lock">Set a device PIN, pattern or password in Android Settings before enabling background lock.</string>
+    <string name="lock_enabled">Background lock enabled (after 60s away or screen off).</string>
+    <string name="lock_disabled">Background lock disabled.</string>
+    <string name="lock_cancelled">Still locked. Tap Unlock when ready.</string>
+
+    <string name="debug_geometry_title">Viewport summary (no page text)</string>
+</resources>

@@ -2,6 +2,11 @@
 // classpath selects the current stable Kotlin compiler compatible with Gradle 9.9 (see
 // https://developer.android.com/build/migrate-to-built-in-kotlin#kgp-version).
 buildscript {
+    repositories {
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+    }
     dependencies {
         classpath(libs.kotlin.gradle.plugin)
     }

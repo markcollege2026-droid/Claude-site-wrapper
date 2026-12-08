@@ -1,0 +1,376 @@
+name: android-build
+
+on:
+  push:
+    branches:
+      - main
+      - 'arena/**'
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      run_emulator:
+        description: 'Also run KVM emulator smoke tests on the built debug APK'
+        required: false
+        default: false
+        type: boolean
+
+# Least privilege by default (F-21); checks: write is granted only at job scope for diagnostics.
+permissions:
+  contents: read
+
+concurrency:
+  group: android-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  policy-and-build:
+    name: Validate policy, lint, JVM tests & build APKs
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    permissions:
+      contents: read
+      checks: write
+    env:
+      JAVA_VERSION: '17'
+      NODE_VERSION: '22'
+      COMPILE_SDK: '36'
+      BUILD_TOOLS: '36.0.0'
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Temurin JDK 17
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+
+      - name: Set up Node 22 (zero-install policy checks)
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Set up Android SDK 36
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+        env:
+          COMPILE_SDK: ${{ env.COMPILE_SDK }}
+          BUILD_TOOLS: ${{ env.BUILD_TOOLS }}
+        run: |
+          set -euo pipefail
+          yes | sdkmanager --licenses >/dev/null
+          sdkmanager "platforms;android-${COMPILE_SDK}" "build-tools;${BUILD_TOOLS}" >/dev/null
+          echo "SDK_READY platforms;android-${COMPILE_SDK} build-tools;${BUILD_TOOLS}"
+
+      - name: Validate Gradle wrapper JAR against official checksums & recorded SHA-256
+        uses: gradle/actions/wrapper-validation@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          allow-snapshot-wrappers: false
+
+      - name: Verify recorded wrapper JAR hash & distributionSha256Sum
+        run: |
+          set -euo pipefail
+          expected="$(tr -d '[:space:]' < gradle/wrapper/gradle-wrapper.jar.sha256)"
+          actual="$(sha256sum gradle/wrapper/gradle-wrapper.jar | awk '{print $1}')"
+          test -n "$expected" && test "$expected" = "$actual"
+          grep -q '^distributionSha256Sum=4f2135b741f272acc88c168a52202a0a63fceee0cd61ee753da79694cd2b1e4b$' gradle/wrapper/gradle-wrapper.properties
+          echo "wrapper jar sha256=$actual (verified)"
+
+      - name: Set up Gradle (cache only; wrapper SHA already validated)
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          cache-read-only: ${{ github.event_name == 'pull_request' }}
+          gradle-home-cache-cleanup: true
+
+      - name: Materialize release signing key ONLY when all signing secrets exist
+        id: signing
+        env:
+          KS_B64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.SIGNING_STORE_PASSWORD }}
+          KS_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.SIGNING_KEY_PASSWORD }}
+          KS_TYPE: ${{ secrets.SIGNING_STORE_TYPE }}
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          # Never echo secret values or lengths; only a boolean mode flag leaves this step.
+          if [ -n "${KS_B64:-}" ] && [ -n "${KS_PASS:-}" ] && [ -n "${KS_ALIAS:-}" ] && [ -n "${KEY_PASS:-}" ]; then
+            umask 077
+            mkdir -p "$RUNNER_TEMP/claude-signing"
+            ks="$RUNNER_TEMP/claude-signing/release.p12"
+            printf '%s' "$KS_B64" | base64 -d > "$ks"
+            test -s "$ks"
+            {
+              echo "SIGNING_CONFIGURED=true"
+              echo "SIGNING_KEYSTORE_PATH=$ks"
+            } >> "$GITHUB_ENV"
+            printf 'SIGNING_STORE_PASSWORD=%s\n' "$KS_PASS" >> "$RUNNER_TEMP/claude-signing/env"
+            printf 'SIGNING_KEY_ALIAS=%s\n' "$KS_ALIAS" >> "$RUNNER_TEMP/claude-signing/env"
+            printf 'SIGNING_KEY_PASSWORD=%s\n' "$KEY_PASS" >> "$RUNNER_TEMP/claude-signing/env"
+            if [ -n "${KS_TYPE:-}" ]; then printf 'SIGNING_STORE_TYPE=%s\n' "$KS_TYPE" >> "$RUNNER_TEMP/claude-signing/env"; fi
+            echo "Release signing: ENABLED from repository secrets (stored only in RUNNER_TEMP)."
+          else
+            echo "SIGNING_CONFIGURED=false" >> "$GITHUB_ENV"
+            echo "Release signing: DISABLED (secrets absent). Release APK will remain unsigned and will not be uploaded as a signed release."
+          fi
+
+      - name: Run deterministic Node policy, sanitizer, map-drift & evidence leak checks
+        id: node_checks
+        continue-on-error: true
+        run: |
+          set -uo pipefail
+          mkdir -p out
+          {
+            echo "== sanitize.test.mjs =="
+            node --test tools/site-map/sanitize.test.mjs || exit 11
+            echo "== corpus.test.mjs =="
+            node --test tools/url-rules/corpus.test.mjs || exit 12
+            echo "== build-dependency-map.mjs --check =="
+            node tools/url-rules/build-dependency-map.mjs --check || exit 13
+            echo "== verify-artifact.mjs docs/evidence =="
+            (cd tools/site-map && node verify-artifact.mjs ../../docs/evidence) || exit 14
+          } 2>&1 | tee out/node-checks.txt
+          test "${PIPESTATUS[0]}" -eq 0
+
+      - name: Export allowlist artifact & rule/corpus hashes
+        run: |
+          set -euo pipefail
+          mkdir -p out/allowlist
+          cp docs/claude-dependency-map.json out/allowlist/allowlist-rules.json
+          cp docs/claude-dependency-map.md out/allowlist/allowlist-rules.md
+          cp app/src/main/java/app/claudewrapper/locked/policy/ClaudeAllowlist.kt out/allowlist/ClaudeAllowlist.kt
+          cp app/src/test/resources/url-policy-cases.tsv out/allowlist/url-policy-cases.tsv
+          (cd out/allowlist && sha256sum allowlist-rules.json ClaudeAllowlist.kt url-policy-cases.tsv > SHA256SUMS)
+          node -e 'const m=require("./docs/claude-dependency-map.json"); if(!m.summary.allowlistRules) process.exit(1); console.log(JSON.stringify(m.summary))' > out/allowlist/summary.json
+
+      - name: Gradle lintDebug + testDebugUnitTest + assembleDebug + assembleRelease
+        id: gradle
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          # Load signing passwords from RUNNER_TEMP only when all secrets were present; never xtrace.
+          if [ "${SIGNING_CONFIGURED:-false}" = "true" ]; then
+            set -a
+            # shellcheck disable=SC1091
+            . "$RUNNER_TEMP/claude-signing/env"
+            set +a
+          fi
+          chmod +x gradlew
+          ./gradlew --no-daemon --stacktrace \
+            :app:lintDebug :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease
+
+      - name: Inspect APK badging, permissions & signatures
+        id: apk_inspect
+        if: ${{ always() }}
+        env:
+          BUILD_TOOLS: ${{ env.BUILD_TOOLS }}
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          AAPT2="$ANDROID_HOME/build-tools/${BUILD_TOOLS}/aapt2"
+          APKSIGNER="$ANDROID_HOME/build-tools/${BUILD_TOOLS}/apksigner"
+          BASE_ID="$(grep -E '^APP_ID=' gradle.properties | cut -d= -f2- | tr -d '[:space:]')"
+          BASE_ID="${APP_ID:-$BASE_ID}"
+          SUFFIX="$(grep -E '^DEBUG_APP_ID_SUFFIX=' gradle.properties | cut -d= -f2- | tr -d '\r')"
+          if [ -n "${DEBUG_APP_ID_SUFFIX+x}" ]; then SUFFIX="$DEBUG_APP_ID_SUFFIX"; fi
+          DBG="app/build/outputs/apk/debug/app-debug.apk"
+          test -f "$DBG"
+          {
+            echo "== Debug APK =="
+            ls -l "$DBG" | awk '{print "bytes=" $5}'
+            sha256sum "$DBG"
+            "$APKSIGNER" verify --verbose --print-certs "$DBG"
+            "$AAPT2" dump badging "$DBG" | grep -E "^(package:|sdkVersion:|targetSdkVersion:|uses-permission:|launchable-activity:|application-label:)"
+            # Invariants on the packaged binary (F-04, F-22):
+            "$AAPT2" dump badging "$DBG" | grep -q "package: name='${BASE_ID}${SUFFIX}'"
+            "$AAPT2" dump badging "$DBG" | grep -q "sdkVersion:'26'"
+            "$AAPT2" dump badging "$DBG" | grep -q "targetSdkVersion:'36'"
+            perms="$("$AAPT2" dump permissions "$DBG" | grep '^uses-permission:' || true)"
+            echo "$perms"
+            test "$(printf '%s\n' "$perms" | grep -c 'android.permission.INTERNET')" -eq 1
+            test "$(printf '%s\n' "$perms" | grep -c '^uses-permission:')" -eq 1
+            REL_DIR="app/build/outputs/apk/release"
+            if [ "${SIGNING_CONFIGURED:-false}" = "true" ] && [ -f "$REL_DIR/app-release.apk" ]; then
+              echo "== Signed Release APK =="
+              sha256sum "$REL_DIR/app-release.apk"
+              "$APKSIGNER" verify --verbose --print-certs "$REL_DIR/app-release.apk"
+              "$AAPT2" dump badging "$REL_DIR/app-release.apk" | grep -E "^(package:|sdkVersion:|targetSdkVersion:|launchable-activity:)"
+              "$AAPT2" dump badging "$REL_DIR/app-release.apk" | grep -q "package: name='${BASE_ID}'"
+            else
+              echo "== Release APK =="
+              ls -la "$REL_DIR" || true
+              echo "Release signing not performed (secrets absent or unsigned output); unsigned release is NOT published as installable release."
+            fi
+          } > out/apk-inspection.txt 2>&1
+          cat out/apk-inspection.txt
+          (cd app/build/outputs/apk/debug && sha256sum app-debug.apk) > out/SHA256SUMS.debug
+
+      - name: Publish API-readable Check Run diagnostics
+        if: ${{ always() }}
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PUBLISH_CHECK: 'true'
+          GRADLE_OUTCOME: ${{ steps.gradle.outcome }}
+          NODE_OUTCOME: ${{ steps.node_checks.outcome }}
+          APK_OUTCOME: ${{ steps.apk_inspect.outcome }}
+          SIGNING_CONFIGURED: ${{ env.SIGNING_CONFIGURED }}
+        run: node tools/ci/publish-android-summary.mjs
+
+      - name: Upload debug APK artifact
+        if: ${{ steps.apk_inspect.outcome == 'success' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: claude-wrapper-debug-apk
+          path: |
+            app/build/outputs/apk/debug/app-debug.apk
+            out/apk-inspection.txt
+            out/SHA256SUMS.debug
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload signed release APK (secret-gated only)
+        if: ${{ env.SIGNING_CONFIGURED == 'true' && steps.gradle.outcome == 'success' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: claude-wrapper-signed-release-apk
+          path: app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload lint, JVM test & allowlist verification artifacts
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: claude-wrapper-verification
+          path: |
+            out/**
+            app/build/reports/lint-results-debug.*
+            app/build/reports/tests/testDebugUnitTest/**
+            app/build/test-results/testDebugUnitTest/**
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Destroy temporary signing material
+        if: ${{ always() }}
+        run: rm -rf "$RUNNER_TEMP/claude-signing"
+
+      - name: Enforce build gate
+        if: ${{ always() }}
+        env:
+          GRADLE_OUTCOME: ${{ steps.gradle.outcome }}
+          NODE_OUTCOME: ${{ steps.node_checks.outcome }}
+          APK_OUTCOME: ${{ steps.apk_inspect.outcome }}
+        run: |
+          set -euo pipefail
+          echo "Gate outcomes: node=$NODE_OUTCOME gradle=$GRADLE_OUTCOME apk=$APK_OUTCOME"
+          test "$NODE_OUTCOME" = "success"
+          test "$GRADLE_OUTCOME" = "success"
+          test "$APK_OUTCOME" = "success"
+
+  emulator-smoke:
+    name: Emulator WebView & loopback-proxy smoke (opt-in)
+    needs: policy-and-build
+    if: >-
+      needs.policy-and-build.result == 'success' &&
+      ((github.event_name == 'workflow_dispatch' && inputs.run_emulator) || vars.ENABLE_EMULATOR_SMOKE == 'true')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      checks: write
+    env:
+      JAVA_VERSION: '17'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Temurin JDK 17
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+
+      - name: Enable KVM
+        run: |
+          set -euo pipefail
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules >/dev/null
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          ls -l /dev/kvm
+
+      - name: Download verified debug APK from build job
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: claude-wrapper-debug-apk
+          path: artifacts/debug
+
+      - name: Set up Gradle (for androidTest APK only)
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          cache-read-only: true
+
+      - name: Build instrumentation APK
+        run: ./gradlew --no-daemon :app:assembleDebugAndroidTest
+
+      - name: Run emulator smoke without masking failures (F-21)
+        id: emulator
+        continue-on-error: true
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 34
+          target: default
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: |
+            set -euo pipefail
+            mkdir -p out
+            BASE_ID="$(grep -E '^APP_ID=' gradle.properties | cut -d= -f2- | tr -d '[:space:]')"
+            BASE_ID="${APP_ID:-$BASE_ID}"
+            NS="$(grep -E '^APP_NAMESPACE=' gradle.properties | cut -d= -f2- | tr -d '[:space:]')"
+            SUFFIX="$(grep -E '^DEBUG_APP_ID_SUFFIX=' gradle.properties | cut -d= -f2- | tr -d '\r')"
+            PKG="${BASE_ID}${SUFFIX}"
+            expected="$(awk 'NR==1{print $1}' artifacts/debug/SHA256SUMS.debug)"
+            actual="$(sha256sum artifacts/debug/app-debug.apk | awk '{print $1}')"
+            test -n "$expected" && test "$expected" = "$actual"
+            echo "Verified downloaded APK sha256=$actual for package $PKG"
+            adb install -r artifacts/debug/app-debug.apk
+            adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+            set +e
+            adb shell am instrument -w -r "${PKG}.test/androidx.test.runner.AndroidJUnitRunner" > out/instrumentation.txt 2>&1
+            rc=$?
+            set -e
+            cat out/instrumentation.txt
+            test "$rc" -eq 0
+            grep -q '^OK (' out/instrumentation.txt
+            adb shell am start -W -n "${PKG}/${NS}.MainActivity" > out/activity-launch.txt
+            sleep 6
+            adb exec-out screencap -p > out/emulator-screen.png
+            test -s out/emulator-screen.png
+
+      - name: Publish emulator Check Run
+        if: ${{ always() }}
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          CHECK_NAME: android-emulator-smoke
+          CHECK_TITLE: Android emulator WebView & loopback-proxy smoke
+          CHECK_CONCLUSION: ${{ steps.emulator.outcome == 'success' && 'success' || 'failure' }}
+          CHECK_TEXT_FILE: out/instrumentation.txt
+          CHECK_SUMMARY: Instrumented real-WebView settings, loopback CONNECT refusal, and cross-surface default-deny smoke on API 34 emulator (logged-out; no credentials).
+        run: node tools/ci/publish-check-run.mjs
+
+      - name: Upload emulator smoke artifacts
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: claude-wrapper-emulator-smoke
+          path: out/**
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Enforce emulator gate
+        if: ${{ always() }}
+        run: test "${{ steps.emulator.outcome }}" = "success"

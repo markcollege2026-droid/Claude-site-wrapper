@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="surface_light">#FAF9F5</color>
+    <color name="surface_dark">#1F1E1D</color>
+    <color name="on_surface_light">#141413</color>
+    <color name="on_surface_dark">#F5F4EF</color>
+    <color name="accent_claude">#D97757</color>
+    <color name="ic_launcher_background">#D97757</color>
+</resources>

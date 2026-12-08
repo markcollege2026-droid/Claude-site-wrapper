@@ -74,9 +74,10 @@ class DownloadPolicy(
         return Decision.HttpsAllowed(ExternalRouteDecider.canonicalHttps(ParsedUrl.parse(resolved) as ParsedUrl.Https), maxHttpsBytes)
     }
 
-    fun acceptsActiveDownloadMime(mimeType: String?): Boolean {
-        val m = mimeType?.substringBefore(';')?.trim()?.lowercase().orEmpty()
-        return m.isNotEmpty() && m !in ACTIVE_DOWNLOAD_MIMES
+    /** True only for non-empty MIME types that are not active document/script/XML content. */
+    fun isAllowedDownloadMime(mimeType: String?): Boolean {
+        val m = mimeType?.substringBefore(';')?.trim().orEmpty()
+        return m.isNotEmpty() && m.lowercase() !in ACTIVE_DOWNLOAD_MIMES
     }
 
     companion object {

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Minimal honest TLS config (F-22): cleartext disabled and public system CAs only.
+  - No user-added CAs, no <debug-overrides>, no per-domain mirror lists (network security config
+    does not allowlist destinations; UrlPolicy + EgressProxy do).
+  - EgressProxy forwards CONNECT tunnels without terminating TLS, so end-to-end origin certificates
+    are always validated by Chromium WebView against these system trust anchors.
+  - No speculative certificate pinning (avoids breaking claude.ai / Google / Apple on CA rotation).
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Neutral shield + lock mark (original wrapper icon, not an Anthropic trademark). -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M54,24 L78,33 V52 C78,67.5 67.8,80.2 54,85 C40.2,80.2 30,67.5 30,52 V33 Z" />
+    <path
+        android:fillColor="#D97757"
+        android:pathData="M47,52 V47.5 C47,43.6 50.1,40.5 54,40.5 C57.9,40.5 61,43.6 61,47.5 V52 H63.5 V66 H44.5 V52 Z M51,52 H57 V47.5 C57,45.8 55.7,44.5 54,44.5 C52.3,44.5 51,45.8 51,47.5 Z" />
+</vector>

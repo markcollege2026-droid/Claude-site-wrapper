@@ -106,8 +106,10 @@ class EgressProxy(
         private set
 
     @Throws(IOException::class)
+    @Synchronized
     fun start(): Int {
         check(!closed.get()) { "EgressProxy already closed" }
+        if (boundPort > 0) return boundPort
         val server = ServerSocket()
         server.reuseAddress = true
         server.bind(InetSocketAddress(InetAddress.getByName(LOOPBACK_V4), 0), 16)
