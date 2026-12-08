@@ -47,6 +47,33 @@ java -cp junit-classes:hamcrest-core-1.3.jar:app-classes:test-classes \
 | `android:debuggable` | absent | `true` |
 | badging | `package="app.claudewebview.locked"`, minSdk 24, targetSdk 35 | same |
 
+### Gradle CI run (GitHub Actions) - run `48097487765`
+
+All jobs green on `arena/60f6312c-claude-site-wrapper`:
+
+| Job | Result |
+|---|---|
+| Unit tests (JVM) | **2829 test cases, 0 failed** |
+| Instrumented tests (emulator, API 34) | **64 test cases, 0 failed** |
+| Responsive 1280x720 / 720x1280 / 800x1280 | all pass on live `claude.ai`: `page-bottom-ok, sidebar-scrollable, sidebar-bottom-ok, no-overlap, last-visible` |
+| Build APK | release `36c90184…`, debug `3b4b132a…`; badging clean (release not debuggable, `INTERNET` + `ACCESS_NETWORK_STATE` kept) |
+
+Live-site evidence from that run (`instrumented-test-evidence` artifact):
+
+- Google sign-in renders in the WebView:
+  `SIGNIN_FORM_PRESENT | title=Sign in - Google Accounts` on
+  `accounts.google.com/v3/signin/identifier?flowEntry=ServiceLogin...`
+- Cloudflare Turnstile issues a token on the real `/turnstile-probe` page:
+  `scriptLoaded=true token=received tokenAtMs=3889 error=none`
+  (`widgetRendered=false` is expected: the probe page defines `window.turnstile`
+  but has no widget container)
+- Egress guard tunneled `claude.ai` and `assets-proxy.anthropic.com`; refused
+  `127.0.0.1`, `10.0.2.2`, `claude.ai:8443` (bad port), a non-CONNECT `GET`,
+  and every `evil.example` navigation/subresource
+- Layout-guard probe: `clips|doc-fixed|cut|unlocked|scrolls|visible|visible|recorded`
+- `BlockedHostInstrumentedTest`: `refused document: HOST_NOT_ALLOWED host=evil.example`
+  and `refused document: CONNECTOR_WINDOW_ONLY host=github.com path=/login/oauth/authorize`
+
 ### Not executed locally
 
 * **Instrumented suites** (`ResponsiveScrollTest`, `ScreenDiagnosisTest`, `EgressGuardTest`,

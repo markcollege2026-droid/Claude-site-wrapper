@@ -88,3 +88,22 @@ Claude.ai's DOM:
 The JVM suite (policy, allow-list, guards, manifest, source invariants, egress proxy) runs
 **2829/2829 green** - see [TEST_REPORT.md](TEST_REPORT.md). Instrumented suites (emulator, real
 WebView) run in CI.
+
+## Continuous integration (Gradle, GitHub Actions)
+
+`.github/workflows/android.yml` builds everything with the committed Gradle wrapper and the
+committed debug key on every push: JVM unit tests (`2829/0`), instrumented suites on an API-34
+emulator against the live site (`64/0` - Google sign-in renders, Turnstile issues a token, the
+layout guard and sidebar scroll probes pass), the three responsive viewports against live
+`claude.ai`, plus badging assertions on both APKs.
+
+Successful runs upload the **`claude-webview-apk`** artifact and mirror the same APKs (with
+`APK-SHA256SUMS.txt`) onto the single-commit **`ci-apks`** branch, which can be fetched with
+plain git:
+
+```
+git fetch origin ci-apks
+git checkout ci-apks -- .
+```
+
+Only `v*` tags run the `release` job (GitHub release + distribution zip).
