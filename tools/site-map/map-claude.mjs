@@ -711,6 +711,10 @@ async function main() {
 
     await runFlow(browser, { name: 'invalid-chat-logged-out', url: 'https://claude.ai/chat/00000000-0000-4000-8000-000000000000' });
 
+    // Public Apple OAuth entry shell (no client_id, no credentials, no form submission): reveals
+    // Apple's real static-asset hosts when claude.ai's own Apple click is gated behind hCaptcha.
+    await runFlow(browser, { name: 'apple-idp-public-shell', url: 'https://appleid.apple.com/auth/authorize' });
+
     // Same-host static discovery + unauthenticated API shape (no tokens, no cookies).
     const staticContext = await browser.newContext({ userAgent: CHROME_ANDROID_UA });
     const staticBag = makeBag();
