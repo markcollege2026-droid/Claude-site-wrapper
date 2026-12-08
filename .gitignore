@@ -1,0 +1,27 @@
+# Build output
+.gradle/
+build/
+*.apk
+*.aab
+*.aar
+local.properties
+
+# IDE
+.idea/
+*.iml
+*.iws
+*.ipr
+.DS_Store
+captures/
+
+# Emulator / test output (kept out of git; uploaded as CI artifacts instead)
+*.hprof
+test-results/
+screenshots/
+
+# Offline-pipeline scratch (scripts/build-apks.sh); the shipped APKs live in dist/, which the
+# *.apk rule above already keeps out of git - they are delivered as files, not as history.
+build-offline/
+
+# NOTE: gradle/wrapper/gradle-wrapper.jar IS committed (it is required to build), and so is the
+# retained debug signing keystore in keystore/. Neither is ignored on purpose.

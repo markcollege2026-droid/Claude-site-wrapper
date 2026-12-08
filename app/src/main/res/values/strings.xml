@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Claude WebView (Locked)</string>
+    <string name="overlay_title_blocked">Blocked by this app</string>
+    <string name="overlay_title_error">Could not load claude.ai</string>
+    <string name="overlay_reload">Back to claude.ai</string>
+    <string name="overlay_copy">Copy diagnostics</string>
+    <string name="overlay_dismiss">Dismiss</string>
+    <string name="overlay_footer">This app only opens claude.ai, the first-party Claude services listed in the README, and the sign-in or connector pages shown in its secure window. Nothing is sent anywhere else.</string>
+    <string name="auth_window_title">Sign in</string>
+    <string name="auth_window_close">Close</string>
+    <string name="renderer_restarted">The page stopped responding and was restarted.</string>
+    <string name="page_diagnostics_copied">Page diagnostics copied to the clipboard</string>
+    <string name="egress_unavailable">Every connection this app makes goes through a built-in network guard, and that guard could not be started, so nothing was loaded.\n\nDetails: %1$s\n\nUse Back to claude.ai to try again.</string>
+    <string name="auth_window_footer">Sign-in runs inside this app. No system browser is opened, and this window can only display Claude.ai pages and approved sign-in or connector pages.</string>
+</resources>

@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  HTTPS only, everywhere.
+
+  * cleartextTrafficPermitted="false" in the base config refuses plain HTTP for every connection in
+    the app (this mirrors the runtime policy, which also refuses http:// URLs).
+  * trust-anchors = system only: no user-added CAs, so an installed "debug" proxy certificate cannot
+    be used to intercept the app's traffic.
+  * No <debug-overrides> block exists in this file, so debug builds are just as strict as release.
+  * The <domain-config> entries mirror the hosts this build may display as pages: Claude.ai's own
+    hosts and Anthropic's documentation/help/status/trust/corporate hosts, accounts.google.com
+    ("Continue with Google"), and the path-pinned OAuth hosts of the connectors. Asset-only hosts
+    (the Cloudflare challenge widget, Google's static assets) are covered by the base config - they
+    get no special treatment and no looser rules.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="false">claude.ai</domain>
+        <domain includeSubdomains="false">www.claude.ai</domain>
+        <domain includeSubdomains="false">docs.anthropic.com</domain>
+        <domain includeSubdomains="false">support.anthropic.com</domain>
+        <domain includeSubdomains="false">status.anthropic.com</domain>
+        <domain includeSubdomains="false">trust.anthropic.com</domain>
+        <domain includeSubdomains="false">anthropic.com</domain>
+        <domain includeSubdomains="false">www.anthropic.com</domain>
+        <domain includeSubdomains="false">accounts.google.com</domain>
+        <domain includeSubdomains="false">github.com</domain>
+        <domain includeSubdomains="false">api.notion.com</domain>
+        <domain includeSubdomains="false">app.notion.com</domain>
+        <domain includeSubdomains="false">www.notion.so</domain>
+        <domain includeSubdomains="false">linear.app</domain>
+        <domain includeSubdomains="false">slack.com</domain>
+        <domain includeSubdomains="false">gitlab.com</domain>
+        <domain includeSubdomains="false">sentry.io</domain>
+        <domain includeSubdomains="false">auth.atlassian.com</domain>
+        <domain includeSubdomains="false">id.atlassian.com</domain>
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </domain-config>
+</network-security-config>

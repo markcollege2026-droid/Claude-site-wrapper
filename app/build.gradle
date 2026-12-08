@@ -1,0 +1,62 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'app.claudewebview.locked'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId "app.claudewebview.locked"
+        minSdk 24
+        targetSdk 35
+        versionCode 1
+        versionName "1.0.0"
+    }
+
+    signingConfigs {
+        // The debug key is committed to this repository (keystore/) so every future update of this
+        // wrapper - debug or release - can be signed with the same key and installed as an update
+        // over the previous build. Standard debug credentials (alias androiddebugkey / android).
+        claudeDebug {
+            storeFile rootProject.file('keystore/claude-webview-debug.keystore')
+            storePassword 'android'
+            keyAlias 'androiddebugkey'
+            keyPassword 'android'
+        }
+    }
+
+    buildTypes {
+        release {
+            // No code shrinking: the wrapper's source-level invariants (single loadUrl, no JS
+            // bridge, no clear-text) are asserted against the sources, and minification would only
+            // make the shipped bytecode harder to audit.
+            minifyEnabled false
+            // Both variants ship signed with the committed debug key, as required by this project:
+            // anyone holding the repository can produce an installable update.
+            signingConfig signingConfigs.claudeDebug
+        }
+        debug {
+            signingConfig signingConfigs.claudeDebug
+        }
+    }
+
+    compileOptions {
+        // Java 17 for the Gradle/CI path (the androidTest sources use text blocks). The offline
+        // pipeline that produced dist/ compiles the *main* sources separately at -source 8,
+        // because its d8 only accepts class-file version 52 - see docs/BUILD.md.
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    // No runtime dependencies at all: the WebView client, the loopback egress proxy and the
+    // support-library boundary glue (org.chromium.support_lib_boundary) are all in-tree.
+    testImplementation 'junit:junit:4.13.2'
+
+    androidTestImplementation 'androidx.test.ext:junit:1.2.1'
+    androidTestImplementation 'androidx.test:runner:1.6.2'
+    androidTestImplementation 'androidx.test:rules:1.6.1'
+    androidTestImplementation 'androidx.test.espresso:espresso-core:3.6.1'
+}
