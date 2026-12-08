@@ -66,8 +66,11 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+      # The ubuntu-latest image ships an Android SDK. Rather than add a third-party setup action to
+      # the trust path, this job locates the preinstalled SDK, accepts its licences and makes sure the
+      # platform/build-tools the project compiles against are present.
+      - name: Locate and prepare the Android SDK
+        run: bash scripts/setup-android-sdk.sh
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -197,8 +200,11 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+      # The ubuntu-latest image ships an Android SDK. Rather than add a third-party setup action to
+      # the trust path, this job locates the preinstalled SDK, accepts its licences and makes sure the
+      # platform/build-tools the project compiles against are present.
+      - name: Locate and prepare the Android SDK
+        run: bash scripts/setup-android-sdk.sh
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -393,8 +399,11 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+      # The ubuntu-latest image ships an Android SDK. Rather than add a third-party setup action to
+      # the trust path, this job locates the preinstalled SDK, accepts its licences and makes sure the
+      # platform/build-tools the project compiles against are present.
+      - name: Locate and prepare the Android SDK
+        run: bash scripts/setup-android-sdk.sh
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4

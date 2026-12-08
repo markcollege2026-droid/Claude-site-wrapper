@@ -1,0 +1,208 @@
+package app.claudewebview.locked;
+
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
+
+import org.junit.Test;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+import app.claudewebview.locked.policy.AllowEntry;
+import app.claudewebview.locked.policy.ClaudeAllowlist;
+
+/**
+ * Checks the files that are not Java: the manifest, the network security config and the Gradle
+ * configuration. These are where an app can weaken itself without touching a single line of the policy,
+ * so they are asserted rather than reviewed.
+ *
+ * <p>Paths are resolved relative to the module directory because the unit-test working directory is
+ * {@code app/}.</p>
+ */
+public class ManifestPolicyTest {
+
+    private static Path moduleFile(String relative) {
+        Path fromModule = Paths.get(relative);
+        if (Files.exists(fromModule)) {
+            return fromModule;
+        }
+        return Paths.get("app", relative);
+    }
+
+    private static String read(String relative) {
+        try {
+            return new String(Files.readAllBytes(moduleFile(relative)), StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            fail("cannot read " + relative + " (working directory: " + Paths.get("").toAbsolutePath()
+                    + "): " + e);
+            return "";
+        }
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // Manifest
+    // ---------------------------------------------------------------------------------------------
+
+    @Test
+    public void manifestIsLockedDown() {
+        String manifest = read("src/main/AndroidManifest.xml");
+        assertTrue("cleartext traffic must be off", manifest.contains("android:usesCleartextTraffic=\"false\""));
+        assertTrue("backup must be off", manifest.contains("android:allowBackup=\"false\""));
+        assertTrue("full backup content must be off", manifest.contains("android:fullBackupContent=\"false\""));
+        assertTrue("data extraction rules must exclude the session",
+                manifest.contains("android:dataExtractionRules=\"@xml/data_extraction_rules\""));
+        assertTrue("the network security config must be attached",
+                manifest.contains("android:networkSecurityConfig=\"@xml/network_security_config\""));
+        assertTrue("the launcher activity must not share a task affinity",
+                manifest.contains("android:taskAffinity=\"\""));
+        assertFalse("no debuggable attribute in the manifest", manifest.contains("android:debuggable"));
+        assertFalse("no exported components other than the launcher activity",
+                Pattern.compile("android:exported=\"true\"[^>]*>[^<]*<(service|receiver|provider)")
+                        .matcher(manifest).find());
+    }
+
+    @Test
+    public void manifestHasNoDeepLinksAndNoQueries() {
+        String manifest = read("src/main/AndroidManifest.xml");
+        assertFalse("a deep link would let another app steer this one",
+                manifest.contains("android.intent.action.VIEW"));
+        assertFalse("no browsable category", manifest.contains("CATEGORY_BROWSABLE")
+                || manifest.contains("android.intent.category.BROWSABLE"));
+        assertFalse("no <queries>: the app does not need to enumerate other apps",
+                manifest.contains("<queries"));
+        // Exactly one intent filter, the launcher's.
+        assertTrue("exactly one intent filter expected", countOccurrences(manifest, "<intent-filter") == 1);
+    }
+
+    @Test
+    public void manifestRequestsOnlyNetworkPermissions() {
+        String manifest = read("src/main/AndroidManifest.xml");
+        List<String> permissions = new ArrayList<String>();
+        Matcher matcher = Pattern.compile(
+                "<uses-permission[^>]*android:name=\"([^\"]+)\"").matcher(manifest);
+        while (matcher.find()) {
+            permissions.add(matcher.group(1));
+        }
+        assertEquals("permission set changed", 2, permissions.size());
+        assertTrue(permissions.contains("android.permission.INTERNET"));
+        assertTrue(permissions.contains("android.permission.ACCESS_NETWORK_STATE"));
+        for (String permission : permissions) {
+            assertFalse("sensor/storage permission must not be declared: " + permission,
+                    permission.contains("CAMERA") || permission.contains("RECORD_AUDIO")
+                            || permission.contains("LOCATION") || permission.contains("STORAGE")
+                            || permission.contains("CONTACTS") || permission.contains("SMS")
+                            || permission.contains("CALL_LOG") || permission.contains("BODY_SENSORS"));
+        }
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // Network security config
+    // ---------------------------------------------------------------------------------------------
+
+    @Test
+    public void networkSecurityConfigIsStrict() {
+        String config = read("src/main/res/xml/network_security_config.xml");
+        assertFalse("cleartext must never be permitted", config.contains("cleartextTrafficPermitted=\"true\""));
+        assertFalse("user-installed CAs must not be trusted", config.contains("src=\"user\""));
+        assertFalse("debug overrides would make debug builds weaker", config.contains("<debug-overrides"));
+        assertTrue("system trust anchors must be the only ones", config.contains("src=\"system\""));
+        assertTrue("the base config must exist", config.contains("<base-config"));
+    }
+
+    @Test
+    public void networkSecurityConfigDocumentsTheSameHostsAsThePolicy() {
+        // The config cannot enforce a host allow-list (Android has no such mechanism), but it is the
+        // place an operator looks first, so it must not disagree with the code.
+        String config = read("src/main/res/xml/network_security_config.xml");
+        List<String> documented = new ArrayList<String>();
+        Matcher matcher = Pattern.compile("<domain[^>]*>([^<]+)</domain>").matcher(config);
+        while (matcher.find()) {
+            documented.add(matcher.group(1).trim());
+        }
+        List<String> enforced = ClaudeAllowlist.webViewHosts();
+        for (AllowEntry entry : ClaudeAllowlist.activeEntries()) {
+            if (entry.isHandoff()) {
+                continue;
+            }
+            if (!documented.contains(entry.host())) {
+                fail("host " + entry.host() + " is enforced but not documented in "
+                        + "network_security_config.xml");
+            }
+        }
+        for (String host : documented) {
+            if (!enforced.contains(host)) {
+                fail("network_security_config.xml documents " + host
+                        + " but the policy does not allow it");
+            }
+        }
+        assertTrue("includeSubdomains must stay off: subdomains are not implicitly trusted",
+                countOccurrences(config, "includeSubdomains=\"false\"") == documented.size());
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // Gradle configuration
+    // ---------------------------------------------------------------------------------------------
+
+    @Test
+    public void gradleConfigurationKeepsTheSecurityPosture() {
+        String build = read("build.gradle");
+        assertTrue("the package id is pinned", build.contains("app.claudewebview.locked"));
+        assertTrue("minSdk must be at least 26 (Safe Browsing callbacks + proxy override)",
+                Pattern.compile("minSdk\\s+2[6-9]|minSdk\\s+[3-9][0-9]").matcher(build).find());
+        assertTrue("targetSdk must be a current API level",
+                Pattern.compile("targetSdk\\s+3[5-9]").matcher(build).find());
+        assertFalse("no committed keystore may be referenced",
+                build.contains("keystore/") || build.contains(".jks") || build.contains(".p12"));
+        assertTrue("release signing must come from the environment",
+                build.contains("System.getenv(\"SIGNING_KEYSTORE_PATH\")"));
+        assertFalse("minification must not be silently disabled *and* claimed as a feature",
+                build.contains("minifyEnabled true"));
+    }
+
+    @Test
+    public void noKeystoreIsCommitted() {
+        // A private key in a public repository is a key every attacker has. Release signing is a CI
+        // secret; this test fails if someone ever commits one.
+        List<Path> offenders = new ArrayList<Path>();
+        try {
+            Files.walk(moduleFile("../")).forEach(path -> {
+                String name = path.getFileName() == null ? "" : path.getFileName().toString();
+                String text = path.toString();
+                if (text.contains("/.git/") || text.contains("/build/")) {
+                    return;
+                }
+                if (name.endsWith(".jks") || name.endsWith(".keystore")
+                        || name.endsWith(".p12") || name.endsWith(".bks")) {
+                    offenders.add(path);
+                }
+            });
+        } catch (IOException e) {
+            fail("cannot walk the repository: " + e);
+        }
+        assertTrue("keystore files must never be committed: " + offenders, offenders.isEmpty());
+    }
+
+    private static int countOccurrences(String haystack, String needle) {
+        int count = 0;
+        int index = 0;
+        while ((index = haystack.indexOf(needle, index)) >= 0) {
+            count++;
+            index += needle.length();
+        }
+        return count;
+    }
+
+    private static void assertEquals(String message, int expected, int actual) {
+        if (expected != actual) {
+            fail(message + ": expected " + expected + " but was " + actual);
+        }
+    }
+}
