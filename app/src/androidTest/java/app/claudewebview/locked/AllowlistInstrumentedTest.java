@@ -66,7 +66,8 @@ public class AllowlistInstrumentedTest {
                         webView.getSettings().getAllowFileAccessFromFileURLs());
                 assertFalse("universal access from file URLs must be off",
                         webView.getSettings().getAllowUniversalAccessFromFileURLs());
-                assertFalse("geolocation must be off", webView.getSettings().getGeolocationEnabled());
+                // WebSettings has setGeolocationEnabled but no getter; the JVM suite's
+                // SourceInvariantsTest asserts that only `false` is ever passed to it.
                 assertTrue("multiple windows must be on so pop-ups can be intercepted",
                         webView.getSettings().supportMultipleWindows());
                 assertFalse("JS may not open windows without a gesture",

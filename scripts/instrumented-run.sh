@@ -33,7 +33,7 @@ mkdir -p docs/ci
   echo "## Tail"
   echo
   echo '```'
-  tail -60 /tmp/instrumented-compile.log || true
+  grep -v "^\s*at " /tmp/instrumented-compile.log | tail -40 || true
   echo '```'
 } > docs/ci/instrumented-compile.md
 if [ "$COMPILE" -ne 0 ]; then
