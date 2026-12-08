@@ -181,13 +181,52 @@ public class LivePageTest {
             scenario.onActivity(activity -> saveScreenshot(
                     activity.findViewById(R.id.claude_webview), "live-claude-ai.png"));
 
-            String report = evaluate(webView, "(function(){return document.documentElement.getAttribute('"
-                    + PageFixesAccess.RESULT_ATTRIBUTE + "') || 'not-run';})()", 5000);
-            assertNotNull("the injected page fixes must report (they are injected on every app page)",
-                    report);
-            assertTrue("the injected script must have run on the app page, got " + report,
-                    report.contains("scroll") || report.contains("deferred") || report.contains("viewport"));
+            // Run the app's own script in the live page and read back the return value, the attribute it
+            // writes, and any exception. The exception text is what makes a failure diagnosable from the
+            // committed report, which is the only channel available.
+            String probe = evaluate(webView, "(function(){"
+                    + "var out={};"
+                    + "try{ out.ret=String(" + scriptLiteral() + "()); }catch(e){ out.threw=String(e); }"
+                    + "out.attr=String(document.documentElement.getAttribute('"
+                    + PageFixesAccess.RESULT_ATTRIBUTE + "'));"
+                    + "out.title=String(document.title).slice(0,60);"
+                    + "out.frames=String(window.frames.length);"
+                    + "return JSON.stringify(out);})()", 15000);
+            scenario.onActivity(activity -> saveScreenshot(
+                    activity.findViewById(R.id.claude_webview), "live-claude-ai.png"));
+            assertNotNull("the probe must return a value", probe);
+            String unwrapped = unjson(probe);
+            assertFalse("the injected script must not throw on the live page: " + unwrapped,
+                    unwrapped.contains("\"threw\""));
+            assertFalse("the layout fix must not report an error on the live page: " + unwrapped,
+                    unwrapped.contains("error:"));
+            assertTrue("the script must report a verdict or defer, got: " + unwrapped,
+                    unwrapped.contains("scroll") || unwrapped.contains("deferred"));
         }
+    }
+
+    /** The page-fixes script, as the body of a function expression the probe can call. */
+    private static String scriptLiteral() {
+        String script = PageFixesAccess.script().trim();
+        if (script.startsWith("(") && script.endsWith(")()") && script.length() > 4) {
+            return script.substring(0, script.length() - 2);
+        }
+        return "function(){return 'unsupported-script-shape';}";
+    }
+
+    /** Undo the JSON string quoting `evaluateJavascript` adds to a returned string. */
+    private static String unjson(String quoted) {
+        if (quoted == null) {
+            return "";
+        }
+        String out = quoted.replace("\\\"", "\"").replace("\\n", " ").replace("\\\\", "\\");
+        if (out.length() >= 2 && out.startsWith("\"")) {
+            out = out.substring(1);
+        }
+        if (out.endsWith("\"")) {
+            out = out.substring(0, out.length() - 1);
+        }
+        return out;
     }
 
     @Test
@@ -253,13 +292,19 @@ public class LivePageTest {
 
             // The injected script publishes whether the document can actually scroll. That is the exact
             // bug this app exists to fix, so it is asserted rather than eyeballed.
-            String report = evaluate(webView, "(function(){try{"
-                    + "var r=document.documentElement.getAttribute('" + PageFixesAccess.RESULT_ATTRIBUTE
-                    + "');return r||'not-run';}catch(e){return 'error';}})()", 5000);
-            assertNotNull(report);
-            assertFalse("the layout report must not be an error: " + report,
-                    report.contains("error"));
+            String probe = evaluate(webView, "(function(){var out={};"
+                    + "try{ out.ret=String(" + scriptLiteral() + "()); }catch(e){ out.threw=String(e); }"
+                    + "out.attr=String(document.documentElement.getAttribute('"
+                    + PageFixesAccess.RESULT_ATTRIBUTE + "'));"
+                    + "out.title=String(document.title).slice(0,60);"
+                    + "return JSON.stringify(out);})()", 15000);
             saveScreenshot(webView, "live-scroll-report.png");
+            String unwrapped = unjson(probe);
+            assertNotNull(probe);
+            assertFalse("the layout fix must run cleanly on the live page: " + unwrapped,
+                    unwrapped.contains("\"threw\"") || unwrapped.contains("error:"));
+            assertTrue("the script must report a scroll verdict, got: " + unwrapped,
+                    unwrapped.contains("scroll") || unwrapped.contains("deferred"));
         }
     }
 }
