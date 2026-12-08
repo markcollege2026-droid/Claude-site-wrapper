@@ -126,6 +126,19 @@ test('bundle extractor finds origins, API routes and provider signals without th
   assert.ok(out.providerSignals.includes('stripe'));
 });
 
+test('bundle extractor catches domain literals, bare /api routes and lazy Vite chunks', () => {
+  const js = 'const idp="appleid.apple.com",sg="statsigapi.net",sentry="o123.ingest.us.sentry.io",wild="*.claudemcpcontent.com",ep="/api/auth/apple",lazy="./connectors-aB3dEf12.js";import(lazy);';
+  const out = extractFromBundle(js);
+  assert.ok(out.domainLiterals.includes('appleid.apple.com'));
+  assert.ok(out.domainLiterals.includes('statsigapi.net'));
+  assert.ok(out.domainLiterals.includes('*.claudemcpcontent.com'));
+  assert.ok(out.apiRoutes.includes('/api/auth/apple'));
+  assert.ok(out.lazyChunks.includes('./connectors-aB3dEf12.js'));
+  assert.ok(out.providerSignals.includes('apple-oauth'));
+  assert.ok(out.providerSignals.includes('statsig'));
+  assert.ok(out.providerSignals.includes('sentry'));
+});
+
 test('deepRedactStrings survives cyclic graphs and refuses to walk class instances', () => {
   class FakePage { constructor() { this.self = this; this.secret = 'sk-ant-api03-shouldnotwalk'; } }
   const cyclic = { name: 'flow', url: 'https://claude.ai/cb?code=TOPSECRET' };

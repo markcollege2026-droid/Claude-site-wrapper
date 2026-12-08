@@ -19,8 +19,16 @@ import {
 
 const OUT_DIR = path.resolve(process.env.OUT_DIR || 'out');
 const TMP_DIR = await mkdirTemp();
-const BUNDLE_LIMIT = Number(process.env.BUNDLE_LIMIT || 70);
+const BUNDLE_LIMIT = Number(process.env.BUNDLE_LIMIT || 90);
 const SETTLE_MS = Number(process.env.SETTLE_MS || 5000);
+
+function isFirstPartyBundleUrl(rawUrl) {
+  const d = describeUrl(rawUrl);
+  return Boolean(d.host && (
+    d.host === 'claude.ai' || d.host.endsWith('.claude.ai')
+    || d.host === 'assets-proxy.anthropic.com' || d.host === 'assets.claude.ai'
+  ));
+}
 
 const CHROME_ANDROID_UA =
   'Mozilla/5.0 (Linux; Android 15; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36';
@@ -159,10 +167,7 @@ function attachObservers(context, flowName, bag) {
     });
     if (frameUrl) noteHost(frameUrl, flowName, { role: 'initiator-document' });
     if (/\.m?js(?:\?|$)/i.test(req.url()) || resourceType === 'script') {
-      const d = describeUrl(req.url());
-      if (d.host && (d.host === 'claude.ai' || d.host.endsWith('.claude.ai'))) {
-        bundleUrls.set(req.url().split('#')[0], flowName);
-      }
+      if (isFirstPartyBundleUrl(req.url())) bundleUrls.set(req.url().split('#')[0], flowName);
     }
   }
 
@@ -356,8 +361,7 @@ async function inspectPage(page, flowName, bag, { screenshotName } = {}) {
     }
     for (const s of dom.scripts || []) {
       const abs = new URL(s, page.url()).toString();
-      const d = describeUrl(abs);
-      if (d.host && (d.host === 'claude.ai' || d.host.endsWith('.claude.ai'))) bundleUrls.set(abs.split('#')[0], flowName);
+      if (isFirstPartyBundleUrl(abs)) bundleUrls.set(abs.split('#')[0], flowName);
     }
     dom.scripts = (dom.scripts || []).map((s) => sanitizeUrl(new URL(s, page.url()).toString()));
     dom.url = sanitizeUrl(dom.url);
@@ -446,6 +450,27 @@ async function runFlow(browser, { name, url = 'https://claude.ai/', ua = CHROME_
     delete bag.mainPage;
     const extraPages = bag.extraPages.length;
     bag.extraPages = undefined;
+    const statusByUrl = new Map();
+    for (const r of bag.responses) {
+      if (!statusByUrl.has(r.url.sanitizedUrl)) statusByUrl.set(r.url.sanitizedUrl, r.status);
+    }
+    record.apiCalls = bag.requests
+      .filter((r) => {
+        const h = r.url.host || '';
+        const firstPartyApi = h === 'claude.ai' && (r.url.path?.startsWith('/api/') || ['xhr', 'fetch', 'eventsource'].includes(r.resourceType));
+        const authParty = /^(accounts\.google\.com|appleid\.apple\.com|.*\.gstatic\.com|.*\.googleapis\.com|.*\.hcaptcha\.com|challenges\.cloudflare\.com)$/.test(h)
+          && !['image', 'font', 'media'].includes(r.resourceType);
+        return firstPartyApi || authParty;
+      })
+      .slice(0, 60)
+      .map((r) => ({
+        method: r.method,
+        type: r.resourceType,
+        url: r.url.sanitizedUrl,
+        status: statusByUrl.get(r.url.sanitizedUrl) ?? null,
+        dest: r.secFetchDest,
+        site: r.secFetchSite,
+      }));
     record.network = {
       requestCount: bag.requests.length,
       failedCount: bag.failedRequests.length,
@@ -456,28 +481,59 @@ async function runFlow(browser, { name, url = 'https://claude.ai/', ua = CHROME_
       for (const hop of r.hops) noteHost(hop.url, name, { role: 'redirect-hop', redirectChain: r.hops });
     }
     observations.push(deepRedactStrings(record));
-    console.log(`[flow:${name}] requests=${bag.requests.length} failed=${bag.failedRequests.length} popups=${extraPages} frames=${bag.frames.length} ws=${bag.webSockets.length} challenges=${bag.challenges.length} final=${record.finalUrl || record.gotoError || 'n/a'}`);
+    await writeFile(path.join(OUT_DIR, 'partial-flows.json'), JSON.stringify(deepRedactStrings(observations), null, 1)).catch(() => {});
+    console.log(`[flow:${name}] requests=${bag.requests.length} failed=${bag.failedRequests.length} popups=${extraPages} frames=${bag.frames.length} ws=${bag.webSockets.length} challenges=${bag.challenges.length} apiCalls=${record.apiCalls.length} final=${record.finalUrl || record.gotoError || 'n/a'}`);
   }
 }
 
 async function clickAuthButton(page, re) {
-  const candidates = page.locator('button, a[href], [role="button"]').filter({ hasText: re });
-  const count = await candidates.count();
-  for (let i = 0; i < count; i++) {
-    const el = candidates.nth(i);
-    if (await el.isVisible().catch(() => false)) {
-      const label = (await el.innerText().catch(() => '')) || (await el.getAttribute('aria-label')) || '';
-      await el.click({ timeout: 8000 });
-      return { clicked: true, label: label.replace(/\s+/g, ' ').trim().slice(0, 100) };
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const candidates = page.locator('button, a[href], [role="button"]').filter({ hasText: re });
+    const count = await candidates.count();
+    for (let i = 0; i < count; i++) {
+      const el = candidates.nth(i);
+      if (await el.isVisible().catch(() => false)) {
+        const label = (await el.innerText().catch(() => '')) || (await el.getAttribute('aria-label')) || '';
+        await el.click({ timeout: 8000 });
+        return { clicked: true, attempt, onUrl: sanitizeUrl(page.url()), label: label.replace(/\s+/g, ' ').trim().slice(0, 100) };
+      }
+    }
+    const byAria = page.locator(`[aria-label*="${re.source}" i]`);
+    if (await byAria.count() > 0 && await byAria.first().isVisible().catch(() => false)) {
+      const label = await byAria.first().getAttribute('aria-label');
+      await byAria.first().click({ timeout: 8000 });
+      return { clicked: true, attempt, onUrl: sanitizeUrl(page.url()), label };
+    }
+    if (attempt === 0) {
+      await page.waitForTimeout(4000);
+    } else if (attempt === 1 && !page.url().endsWith('/login')) {
+      // Retry once on the canonical /login route in case `/` hit an interstitial.
+      await page.goto('https://claude.ai/login', { waitUntil: 'domcontentloaded', timeout: 25000 }).catch(() => {});
+      await page.waitForTimeout(4000);
     }
   }
-  // Some login UIs put an aria-label on an icon-only button.
-  const byAria = page.locator(`[aria-label*="${re.source}" i]`);
-  if (await byAria.count() > 0 && await byAria.first().isVisible().catch(() => false)) {
-    await byAria.first().click({ timeout: 8000 });
-    return { clicked: true, label: await byAria.first().getAttribute('aria-label') };
+  return { clicked: false, reason: 'no matching visible control', finalAttemptUrl: sanitizeUrl(page.url()) };
+}
+
+async function fillEmailStart(page) {
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const email = page.locator('input[type="email"], input[name*="email" i], input[autocomplete*="email" i], input[autocomplete="username"]').first();
+    if (await email.isVisible().catch(() => false)) {
+      // RFC 2606 reserved invalid TLD: cannot resolve or deliver mail to anyone.
+      await email.fill('wrapper-probe@example.invalid');
+      const form = email.locator('xpath=ancestor::form[1]');
+      const validation = await email.evaluate((el) => ({ valid: el.checkValidity(), message: el.validationMessage, formAction: el.form?.action || null })).catch(() => null);
+      const submit = (await form.count()) ? form.locator('button[type="submit"], button').first() : page.locator('button').filter({ hasText: /continue|email|sign in|next/i }).first();
+      if (await submit.isVisible().catch(() => false)) {
+        await submit.click({ timeout: 5000 }).catch(() => {});
+      }
+      await page.waitForTimeout(7000);
+      return { filled: true, onUrl: sanitizeUrl(page.url()), addressUsed: 'wrapper-probe@example.invalid (RFC 2606 reserved)', validation };
+    }
+    await page.goto('https://claude.ai/login', { waitUntil: 'domcontentloaded', timeout: 25000 }).catch(() => {});
+    await page.waitForTimeout(4000);
   }
-  return { clicked: false, reason: 'no matching visible control' };
+  return { filled: false, reason: 'no visible email input', finalAttemptUrl: sanitizeUrl(page.url()) };
 }
 
 async function measureScrollProbe(page) {
@@ -503,11 +559,14 @@ async function measureScrollProbe(page) {
 }
 
 async function scanBundles(context) {
-  const entries = [...bundleUrls.entries()].slice(0, BUNDLE_LIMIT);
-  console.log(`[bundles] fetching up to ${entries.length} first-party JS bundles`);
-  for (const [url, flow] of entries) {
-    const d = describeUrl(url);
-    if (!d.host || !(d.host === 'claude.ai' || d.host.endsWith('.claude.ai'))) continue;
+  const queue = [...bundleUrls.entries()];
+  const seen = new Set();
+  let cursor = 0;
+  console.log(`[bundles] wave-1 discovered ${queue.length} first-party JS bundles; limit=${BUNDLE_LIMIT}`);
+  while (cursor < queue.length && seen.size < BUNDLE_LIMIT) {
+    const [url, flow] = queue[cursor++];
+    if (seen.has(url) || !isFirstPartyBundleUrl(url)) continue;
+    seen.add(url);
     try {
       const resp = await context.request.get(url, { timeout: 20000, maxRedirects: 3 });
       const status = resp.status();
@@ -517,27 +576,49 @@ async function scanBundles(context) {
         continue;
       }
       const body = await resp.body();
-      if (body.length > 5 * 1024 * 1024) {
-        bundleReports.push({ url: sanitizeUrl(url), flow, status, contentType: type, skipped: 'over-5MiB', size: body.length });
+      if (body.length > 6 * 1024 * 1024) {
+        bundleReports.push({ url: sanitizeUrl(url), flow, status, contentType: type, skipped: 'over-6MiB', size: body.length });
         continue;
       }
       const sha = createHash('sha256').update(body).digest('hex').slice(0, 16);
       const text = body.toString('utf8');
       const extracted = extractFromBundle(text);
-      bundleReports.push({ url: sanitizeUrl(url), flow, status, contentType: type, size: body.length, sha256_16: sha, ...extracted });
+      bundleReports.push({
+        url: sanitizeUrl(url), flow, status, contentType: type, size: body.length, sha256_16: sha,
+        origins: extracted.origins, domainLiterals: extracted.domainLiterals,
+        lazyChunkCount: extracted.lazyChunks.length, apiRoutes: extracted.apiRoutes,
+        providerSignals: extracted.providerSignals,
+      });
       for (const o of extracted.origins) {
         noteHost(o.origin, flow, { role: 'bundle-literal', bundleSha: sha });
         const h = hostBook.get(describeUrl(o.origin).host);
         if (h) for (const p of o.samplePaths.slice(0, 2)) h.samplePaths.add(`[bundle ${sha}] ${p}`);
       }
+      for (const dom of extracted.domainLiterals) {
+        const bare = dom.replace(/^\*\./, '');
+        noteHost(`https://${bare}/`, flow, { role: 'bundle-domain-literal', bundleSha: sha });
+        const h = hostBook.get(bare);
+        if (h && dom.startsWith('*.')) h.cspDirectives.add(`bundle-wildcard:${dom}`);
+      }
       for (const sig of extracted.providerSignals) {
-        // Attribute the signal to claude.ai's bundle manifest; host-specific URLs are recorded above.
         noteHost('https://claude.ai/', flow, { role: 'bundle-provider-signal', bundleSha: sha, providerSignal: sig });
+      }
+      // Wave 2: follow same-origin lazy chunk filenames referenced by Vite/webpack chunk maps.
+      if (!url.includes('/cdn-cgi/')) {
+        for (const chunk of extracted.lazyChunks) {
+          try {
+            const resolved = new URL(chunk, url).toString();
+            if (isFirstPartyBundleUrl(resolved) && !seen.has(resolved) && queue.length < BUNDLE_LIMIT + 120) {
+              queue.push([resolved, `${flow}:lazy-of-${sha}`]);
+            }
+          } catch { /* ignore malformed chunk candidates */ }
+        }
       }
     } catch (e) {
       bundleReports.push({ url: sanitizeUrl(url), flow, error: String(e.message || e).slice(0, 160) });
     }
   }
+  console.log(`[bundles] scanned ${bundleReports.filter((b) => b.sha256_16).length} bundles (queued=${queue.length})`);
 }
 
 function serializeHostBook() {
@@ -568,52 +649,43 @@ async function main() {
 
     await runFlow(browser, { name: 'login', url: 'https://claude.ai/login' });
 
+    // Start auth clicks from `/`: run 48181840510 showed `/` renders the real login page (200)
+    // far more reliably from fresh datacenter IPs than direct `/login` (often CF 403).
     await runFlow(browser, {
-      name: 'google-signin-chrome-ua', url: 'https://claude.ai/login', ua: CHROME_ANDROID_UA,
+      name: 'google-signin-chrome-ua', url: 'https://claude.ai/', ua: CHROME_ANDROID_UA,
       action: async ({ page }) => {
         await page.waitForTimeout(2500);
         const click = await clickAuthButton(page, /google/i);
-        await page.waitForTimeout(9000);
+        await page.waitForTimeout(11000);
         return click;
       },
     });
 
     await runFlow(browser, {
-      name: 'google-signin-webview-ua', url: 'https://claude.ai/login', ua: WEBVIEW_ANDROID_UA,
+      name: 'google-signin-webview-ua', url: 'https://claude.ai/', ua: WEBVIEW_ANDROID_UA,
       action: async ({ page }) => {
         await page.waitForTimeout(2500);
         const click = await clickAuthButton(page, /google/i);
-        await page.waitForTimeout(9000);
+        await page.waitForTimeout(11000);
         return click;
       },
     });
 
     await runFlow(browser, {
-      name: 'apple-signin-start', url: 'https://claude.ai/login',
+      name: 'apple-signin-start', url: 'https://claude.ai/',
       action: async ({ page }) => {
         await page.waitForTimeout(2500);
         const click = await clickAuthButton(page, /apple/i);
-        await page.waitForTimeout(9000);
+        await page.waitForTimeout(11000);
         return click;
       },
     });
 
     await runFlow(browser, {
-      name: 'email-magic-link-start', url: 'https://claude.ai/login',
+      name: 'email-magic-link-start', url: 'https://claude.ai/',
       action: async ({ page }) => {
         await page.waitForTimeout(2500);
-        const email = page.locator('input[type="email"], input[name*="email" i], input[autocomplete*="email" i], input[autocomplete="username"]').first();
-        if (!(await email.isVisible().catch(() => false))) return { filled: false, reason: 'no visible email input' };
-        // RFC 2606 reserved invalid TLD: cannot resolve or deliver mail to anyone.
-        await email.fill('wrapper-probe@example.invalid');
-        const form = email.locator('xpath=ancestor::form[1]');
-        const validation = await email.evaluate((el) => ({ valid: el.checkValidity(), message: el.validationMessage, formAction: el.form?.action || null })).catch(() => null);
-        const submit = (await form.count()) ? form.locator('button[type="submit"], button').first() : page.locator('button').filter({ hasText: /continue|email|sign in|next/i }).first();
-        if (await submit.isVisible().catch(() => false)) {
-          await submit.click({ timeout: 5000 }).catch((e) => ({ clickError: String(e.message || e).slice(0, 120) }));
-        }
-        await page.waitForTimeout(5000);
-        return { filled: true, addressUsed: 'wrapper-probe@example.invalid (RFC 2606 reserved)', validation };
+        return fillEmailStart(page);
       },
     });
 
@@ -648,20 +720,41 @@ async function main() {
     const staticBag = makeBag();
     attachObservers(staticContext, 'static-discovery', staticBag);
     const staticProbes = [];
-    for (const p of ['/robots.txt', '/manifest.json', '/api/organizations', '/api/auth/current_account']) {
+    const probeTargets = [
+      ['claude.ai', '/robots.txt'], ['claude.ai', '/manifest.json'],
+      ['claude.ai', '/.well-known/apple-app-site-association'], ['claude.ai', '/.well-known/assetlinks.json'],
+      ['claude.ai', '/.well-known/security.txt'],
+      ['claude.ai', '/api/organizations'], ['claude.ai', '/api/auth/current_account'],
+      ['claude.ai', '/settings/connectors'], ['claude.ai', '/settings/billing'],
+      ['claude.ai', '/oauth/authorize'], ['claude.ai', '/oauth/callback'],
+      ['claude.ai', '/api/auth/oauth/authorize'],
+      ['assets.claude.ai', '/'], ['assets-proxy.anthropic.com', '/'],
+      ['appleid.apple.com', '/.well-known/openid-configuration'],
+      ['accounts.google.com', '/.well-known/openid-configuration'],
+    ];
+    for (const [probeHost, p] of probeTargets) {
       try {
-        const resp = await staticContext.request.get(`https://claude.ai${p}`, { timeout: 15000, maxRedirects: 0 });
+        const resp = await staticContext.request.get(`https://${probeHost}${p}`, { timeout: 15000, maxRedirects: 0 });
         const text = await resp.text();
+        let jsonKeys = null;
+        if (/json/i.test(resp.headers()['content-type'] || '')) {
+          try {
+            const parsed = JSON.parse(text);
+            if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) jsonKeys = Object.keys(parsed).slice(0, 40);
+          } catch { /* non-JSON despite content-type */ }
+        }
         staticProbes.push({
-          path: p, status: resp.status(),
+          host: probeHost, path: p, status: resp.status(),
           contentType: resp.headers()['content-type'] || null,
           location: resp.headers()['location'] ? sanitizeUrl(resp.headers()['location']) : null,
           csp: resp.headers()['content-security-policy'] ? parseCsp(resp.headers()['content-security-policy']) : null,
-          bodyPreview: p === '/robots.txt' || p === '/manifest.json' ? redactTextSecrets(text).slice(0, 2000) : `[omitted ${text.length} chars]`,
+          jsonKeys,
+          bodyPreview: p === '/robots.txt' || p === '/manifest.json' || /text\/plain/.test(resp.headers()['content-type'] || '')
+            ? redactTextSecrets(text).slice(0, 1200) : `[omitted ${text.length} chars]`,
         });
-        if (p === '/robots.txt') noteHost('https://claude.ai/robots.txt', 'static-discovery', { status: resp.status(), role: 'same-host-discovery' });
+        noteHost(`https://${probeHost}${p}`, 'static-discovery', { status: resp.status(), role: 'static-probe' });
       } catch (e) {
-        staticProbes.push({ path: p, error: String(e.message || e).slice(0, 160) });
+        staticProbes.push({ host: probeHost, path: p, error: String(e.message || e).slice(0, 160) });
       }
     }
     await scanBundles(staticContext);
@@ -679,6 +772,7 @@ async function main() {
         discovered: bundleUrls.size,
         scanned: bundleReports.filter((b) => b.sha256_16).length,
         apiRoutes: [...new Set(bundleReports.flatMap((b) => b.apiRoutes || []))].sort(),
+        domainLiterals: [...new Set(bundleReports.flatMap((b) => b.domainLiterals || []))].sort(),
         providerSignals: [...new Set(bundleReports.flatMap((b) => b.providerSignals || []))].sort(),
         reports: bundleReports,
       },

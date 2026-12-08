@@ -86,21 +86,35 @@ jobs:
         working-directory: tools/site-map
         run: node verify-artifact.mjs out
 
-      - name: Render host, flow and CSP diagnostics
+      - name: Render flow and host/CSP diagnostics
         if: always()
         working-directory: tools/site-map
-        run: node render-check-report.mjs
+        run: |
+          node render-check-report.mjs out flows
+          node render-check-report.mjs out hosts
+          cp out/check-report-flows.md out/check-report.md
 
-      - name: Publish API-readable mapping diagnostics
+      - name: Publish API-readable flow diagnostics
         if: always()
         working-directory: tools/site-map
         env:
           GITHUB_TOKEN: ${{ github.token }}
-          CHECK_NAME: claude-map-diagnostics
-          CHECK_TITLE: claude.ai logged-out dependency mapping (${{ job.status }})
+          CHECK_NAME: claude-map-flows
+          CHECK_TITLE: claude.ai flows, API calls, cookies & JS bundles (${{ job.status }})
           CHECK_CONCLUSION: ${{ job.status == 'success' && 'success' || 'failure' }}
-          CHECK_SUMMARY_FILE: out/check-report.md
+          CHECK_SUMMARY_FILE: out/check-report-flows.md
           CHECK_TEXT_FILE: /tmp/map-claude.log
+        run: node ../../tools/ci/publish-check-run.mjs
+
+      - name: Publish API-readable host & CSP diagnostics
+        if: ${{ always() && steps.mapper.outputs.produced == 'true' }}
+        working-directory: tools/site-map
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          CHECK_NAME: claude-map-hosts
+          CHECK_TITLE: claude.ai host matrix & CSP directives
+          CHECK_CONCLUSION: success
+          CHECK_SUMMARY_FILE: out/check-report-hosts.md
         run: node ../../tools/ci/publish-check-run.mjs
 
       - name: Upload sanitized mapping evidence

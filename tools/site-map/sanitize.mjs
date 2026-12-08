@@ -296,38 +296,48 @@ export function hostFromSourceExpression(expr) {
 }
 
 const URL_IN_JS_RE = /\b(?:https?|wss?):\/\/[A-Za-z0-9._~:/?#[\]@!$&'()*+,;=%-]{3,300}/g;
-const API_ROUTE_RE = /["'`](\/(?:api|oauth|auth|login|logout|settings|connectors|integrations|billing|checkout|onboarding)\/[A-Za-z0-9_./{}:-]{1,120})["'`]/g;
+const API_ROUTE_RE = /["'`](\/(?:api|oauth|auth|login|logout|settings|connectors|integrations|mcp|billing|checkout|onboarding)(?:\/[A-Za-z0-9_./{}:-]{0,120})?)["'`]/g;
+const DOMAIN_LITERAL_RE = /["'`](\*\.(?:[a-z0-9-]+\.)+[a-z]{2,}|(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,})["'`]/gi;
+const LAZY_CHUNK_RE = /["'`]((?:\.\/|\/)?[A-Za-z0-9_./-]*[A-Za-z0-9_-]+-[A-Za-z0-9_-]{6,16}\.js)["'`]/g;
 
-export function extractFromBundle(source, maxUrls = 5000) {
+export function extractFromBundle(source, maxUrls = 8000) {
   const origins = new Map();
   const routes = new Set();
+  const domainLiterals = new Set();
+  const lazyChunks = new Set();
   const providers = new Set();
   const providerPatterns = [
-    ['google-oauth', /accounts\.google\.com\/o\/oauth2|accounts\.google\.com\/gsi/i],
-    ['apple-oauth', /appleid\.apple\.com\/auth\/authorize/i],
+    ['google-oauth', /accounts\.google\.com\/o\/oauth2|accounts\.google\.com\/gsi|oauth2\/v2\/auth/i],
+    ['apple-oauth', /appleid\.apple\.com/i],
     ['github-oauth', /github\.com\/login\/oauth\/authorize/i],
-    ['google-drive', /www\.googleapis\.com\/drive|drive\.googleapis\.com|docs\.google\.com|google\.com\/picker/i],
+    ['google-drive', /googleapis\.com\/drive|drive\.googleapis\.com|docs\.google\.com|google\.com\/picker|www\.google\.com\/drive/i],
     ['gmail-calendar', /gmail\.googleapis\.com|calendar\.googleapis\.com/i],
     ['slack', /slack\.com\/(?:oauth|api|openid)/i],
     ['notion', /api\.notion\.com\/v1\/oauth/i],
-    ['stripe', /(?:js|checkout|api|m|hooks|connect)\.stripe\.com/i],
-    ['sentry', /ingest(?:\.us)?\.sentry\.io|sentry\.io\/api/i],
-    ['statsig', /featuregates\.org|statsigapi\.net|api\.statsig\.com/i],
+    ['asana', /app\.asana\.com\/-\/oauth_authorize/i],
+    ['linear', /linear\.app\/oauth\/authorize/i],
+    ['jira-confluence', /auth\.atlassian\.com\/authorize/i],
+    ['microsoft', /login\.microsoftonline\.com|graph\.microsoft\.com/i],
+    ['box-dropbox', /account\.box\.com\/api\/oauth2|dropbox\.com\/oauth2\/authorize/i],
+    ['figma-canva', /figma\.com\/oauth|canva\.com\/oauth/i],
+    ['stripe', /(?:js|checkout|api|m|hooks|connect|b)\.stripe(?:cdn)?\.com|stripe\.network/i],
+    ['sentry', /ingest(?:\.us|\.de)?\.sentry\.io|sentry\.io\/api/i],
+    ['statsig', /featuregates\.org|statsigapi\.net|api\.statsig\.com|prodregistryv2/i],
     ['cloudflare-turnstile', /challenges\.cloudflare\.com|turnstile/i],
+    ['hcaptcha', /hcaptcha\.com/i],
     ['recaptcha', /google\.com\/recaptcha|recaptcha\.net/i],
-    ['claude-files', /claudeusercontent\.com|files\.claude\.ai|cdn\.claude\.ai/i],
+    ['claude-files', /claudeusercontent\.com|files\.claude\.ai|cdn\.claude\.ai|claudemcpcontent\.com/i],
     ['support-widget', /intercom|zendesk|helpscout|pylon|plain\.com|support\.(?:claude|anthropic)\.com/i],
     ['launchdarkly', /launchdarkly\.com/i],
-    ['datadog', /datadoghq\.com/i],
+    ['datadog', /datadoghq\.com|datadog-browser/i],
+    ['segment', /segment\.io|segment\.com|analytics-next/i],
+    ['facebook-pixel', /connect\.facebook\.net|_fbp|fbq\(/i],
   ];
   let count = 0;
   for (const match of source.matchAll(URL_IN_JS_RE)) {
     if (++count > maxUrls) break;
     const raw = match[0].replace(/[.,;)'"\]}]+$/, '');
-    if (/[${]/.test(raw)) {
-      // Template origin such as https://${host}: record only the static prefix host if any.
-      continue;
-    }
+    if (/[${]/.test(raw)) continue;
     const d = describeUrl(raw);
     if (!d.origin) continue;
     if (!origins.has(d.origin)) origins.set(d.origin, new Set());
@@ -335,13 +345,23 @@ export function extractFromBundle(source, maxUrls = 5000) {
     if (paths.size < 8) paths.add(d.path + (d.queryKeys.length ? `?keys=${d.queryKeys.join(',')}` : ''));
   }
   for (const match of source.matchAll(API_ROUTE_RE)) {
-    if (routes.size < 400) routes.add(sanitizePath(match[1]));
+    if (routes.size < 800) routes.add(sanitizePath(match[1]));
+  }
+  for (const match of source.matchAll(DOMAIN_LITERAL_RE)) {
+    const d = match[1].toLowerCase();
+    if (d.endsWith('.js') || d.endsWith('.css') || d.endsWith('.map')) continue;
+    if (domainLiterals.size < 500) domainLiterals.add(d);
+  }
+  for (const match of source.matchAll(LAZY_CHUNK_RE)) {
+    if (lazyChunks.size < 300) lazyChunks.add(match[1]);
   }
   for (const [name, re] of providerPatterns) {
     if (re.test(source)) providers.add(name);
   }
   return {
     origins: [...origins.entries()].map(([origin, paths]) => ({ origin, samplePaths: [...paths] })),
+    domainLiterals: [...domainLiterals].sort(),
+    lazyChunks: [...lazyChunks].sort(),
     apiRoutes: [...routes].sort(),
     providerSignals: [...providers],
   };

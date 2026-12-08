@@ -1,93 +1,138 @@
-// Render out/summary.json (when present) into a compact, API-readable Markdown diagnostic report.
-
+#!/usr/bin/env node
+// Renders sanitized out/summary.json (or out/fatal.txt + out/partial-flows.json) into compact
+// Markdown files published as Check Runs, so diagnostics remain readable through api.github.com
+// even when raw Actions logs/artifacts are blocked by sandbox egress.
+//
+// `flows` -> out/check-report-flows.md (flows, API calls, cookies, static probes, bundles, redirects)
+// `hosts` -> out/check-report-hosts.md (full host matrix + app/challenge CSP directives)
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import path from 'node:path';
 
-const outDir = path.resolve('out');
+const outDir = path.resolve(process.argv[2] || 'out');
+const part = process.argv[3] || 'flows';
+const target = path.join(outDir, part === 'hosts' ? 'check-report-hosts.md' : 'check-report-flows.md');
 const lines = [];
-if (existsSync(path.join(outDir, 'fatal.txt'))) {
-  lines.push('## Fatal error', '```', readFileSync(path.join(outDir, 'fatal.txt'), 'utf8').slice(0, 3000), '```');
-}
-if (!existsSync(path.join(outDir, 'summary.json'))) {
-  lines.push('`summary.json` was not produced.');
-} else {
-  const s = JSON.parse(readFileSync(path.join(outDir, 'summary.json'), 'utf8'));
-  lines.push(`Generated: ${s.generatedAt} · hosts=${s.hosts.length} · bundles=${s.bundles.scanned}/${s.bundles.discovered} · cspReports=${s.cspReports.length}`);
-  lines.push('\n## Flows');
-  for (const f of s.flows) {
-    lines.push(`\n### ${f.name} (${f.userAgentKind}, ${f.viewport.width}x${f.viewport.height})`);
-    lines.push(`- start: \`${f.startedUrl}\` → final: \`${f.finalUrl || 'n/a'}\` initialStatus=${f.initialHttpStatus}`);
-    if (f.gotoError) lines.push(`- gotoError: ${f.gotoError}`);
-    if (f.error) lines.push(`- error: ${f.error.split('\n').slice(0, 4).join(' | ')}`);
-    if (f.actionResult) lines.push(`- action: \`${JSON.stringify(f.actionResult).slice(0, 700)}\``);
-    if (f.dom) {
-      lines.push(`- title: ${f.dom.title || ''} | headings: ${JSON.stringify(f.dom.headings || [])}`);
-      if (f.dom.bodyExcerpt) lines.push(`- excerpt: ${JSON.stringify(f.dom.bodyExcerpt.slice(0, 260))}`);
-      const ctrls = (f.dom.controls || []).filter((c) => c.text || c.href || c.type === 'email');
-      if (ctrls.length) lines.push(`- controls: ${JSON.stringify(ctrls.slice(0, 18)).slice(0, 900)}`);
-      if (f.dom.viewport) lines.push(`- viewport: ${JSON.stringify(f.dom.viewport)}`);
-      if (f.dom.scrollables?.length) lines.push(`- scrollables: ${JSON.stringify(f.dom.scrollables.slice(0, 5))}`);
+const short = (v, n = 180) => (v == null || v === '' ? '—' : String(v).slice(0, n));
+const sample = (arr, n = 3) => (arr || []).slice(0, n).map((x) => short(x, 90)).join(' ; ') || '—';
+
+const summaryPath = path.join(outDir, 'summary.json');
+if (!existsSync(summaryPath)) {
+  lines.push('# Mapper did not produce summary.json');
+  if (existsSync(path.join(outDir, 'fatal.txt'))) {
+    lines.push('', '```', readFileSync(path.join(outDir, 'fatal.txt'), 'utf8').slice(0, 4000), '```');
+  }
+  const partialPath = path.join(outDir, 'partial-flows.json');
+  if (part === 'flows' && existsSync(partialPath)) {
+    const flows = JSON.parse(readFileSync(partialPath, 'utf8'));
+    lines.push('', `## Partial flows completed before failure (${flows.length})`);
+    for (const f of flows) {
+      lines.push(`- **${f.name}**: final=\`${short(f.finalUrl, 150)}\` status=${f.initialHttpStatus} req=${f.network?.requestCount} failed=${f.network?.failedCount} popups=${f.network?.popupCount} challenges=${(f.network?.challenges || []).length} apiCalls=${(f.apiCalls || []).length}`);
     }
-    for (let i = 0; i < (f.network?.popupCount || 0); i++) {
-      const pd = f[`popupDom${i}`];
-      const pop = f.network.popups[i];
-      if (pop) lines.push(`- popup${i} navs: ${JSON.stringify(pop.navigations.map((n) => n.url)).slice(0, 700)}`);
-      if (pd) lines.push(`- popup${i} title=${pd.title} headings=${JSON.stringify(pd.headings)} excerpt=${JSON.stringify((pd.bodyExcerpt || '').slice(0, 300))}`);
+  }
+  writeFileSync(target, lines.join('\n'));
+  console.log(`Wrote failure report ${target}`);
+  process.exit(0);
+}
+
+const s = JSON.parse(readFileSync(summaryPath, 'utf8'));
+const bundles = s.bundles?.reports || [];
+
+if (part === 'hosts') {
+  lines.push(`Generated: ${s.generatedAt} · hosts=${s.hosts.length} · bundles=${s.bundles?.scanned}/${s.bundles?.discovered} · cspReports=${(s.cspReports || []).length}`);
+  lines.push('', '## Hosts (all observed)', '| host | roles | types | statuses | flows | CSP | bundle / signals | samples |', '|---|---|---|---|---|---|---|---|');
+  for (const h of s.hosts) {
+    const bEv = [...(h.bundleShas || []).map((x) => x.slice(0, 8)), ...(h.providerSignals || [])];
+    lines.push(`| \`${h.host}\` | ${(h.observedRoles || []).join(', ') || '—'} | ${(h.resourceTypes || []).join(', ') || '—'} | ${(h.statuses || []).join(', ') || '—'} | ${(h.flows || []).map((f) => f.split(':')[0]).filter((v, i, a) => a.indexOf(v) === i).join(', ')} | ${sample(h.cspMentions, 5)} | ${sample(bEv, 4)} | ${sample(h.samplePaths, 2)} |`);
+  }
+  lines.push('', '## CSP (app document & challenge, deduplicated)', '');
+  const seen = new Set();
+  for (const r of s.cspReports || []) {
+    const u = r.url || '';
+    const isApp = u.startsWith('https://claude.ai/') || u.startsWith('https://assets');
+    if (!isApp && seen.size >= 8) continue;
+    const key = `${r.source}|${JSON.stringify(r.directives)}`;
+    if (seen.has(key) || seen.size >= 18) continue;
+    seen.add(key);
+    lines.push(`### ${r.flow} [${r.source}] \`${short(u, 140)}\` (HTTP ${r.status})`);
+    for (const [k, v] of Object.entries(r.directives || {})) lines.push(`- **${k}**: ${short(v, 800)}`);
+    lines.push('');
+  }
+} else {
+  lines.push(`Generated: ${s.generatedAt} · hosts=${s.hosts.length} · bundles=${s.bundles?.scanned}/${s.bundles?.discovered} · cspReports=${(s.cspReports || []).length}`);
+  lines.push('', '## Flows');
+  for (const f of s.flows) {
+    lines.push(`### ${f.name} (${f.userAgentKind}, ${f.viewport?.width || '?'}x${f.viewport?.height || '?'})`);
+    if (f.error) lines.push(`- **ERROR**: ${short(f.error, 400)}`);
+    if (f.gotoError) lines.push(`- **gotoError**: ${short(f.gotoError, 300)}`);
+    lines.push(`- start: \`${short(f.startedUrl, 140)}\` → final: \`${short(f.finalUrl, 180)}\` initialStatus=${f.initialHttpStatus}`);
+    if (f.actionResult) lines.push(`- action: \`${short(JSON.stringify(f.actionResult), 340)}\``);
+    if (f.dom) {
+      lines.push(`- title: ${short(f.dom.title, 100)} | headings: ${short(JSON.stringify(f.dom.headings || []), 180)}`);
+      lines.push(`- viewport: ${short(JSON.stringify(f.dom.viewport), 260)}`);
+      const links = (f.dom.links || []).filter((l) => {
+        const href = typeof l === 'string' ? l : l.href;
+        return href && !href.startsWith('https://claude.ai');
+      }).slice(0, 10).map((l) => (typeof l === 'string' ? l : l.href));
+      if (links.length) lines.push(`- external links: ${short(JSON.stringify(links), 500)}`);
+    }
+    for (const [k, v] of Object.entries(f)) {
+      if (k.startsWith('popupDom') && v) lines.push(`- ${k}: url=\`${short(v.url, 140)}\` title=${short(v.title, 100)} headings=${short(JSON.stringify(v.headings || []), 120)}`);
     }
     const n = f.network || {};
-    lines.push(`- net: req=${n.requestCount} failed=${n.failedCount} popups=${n.popupCount} ws=${(n.webSockets || []).length} sw=${(n.serviceWorkers || []).length} harEntries=${f.harEntries}`);
-    if (n.webSockets?.length) lines.push(`- websockets: ${JSON.stringify(n.webSockets.map((w) => w.url.sanitizedUrl))}`);
-    if (n.challenges?.length) lines.push(`- challenges: ${JSON.stringify(n.challenges)}`);
-    if (n.redirects?.length) {
-      for (const r of n.redirects.filter((x) => x.resourceType === 'document').slice(0, 5)) {
-        lines.push(`- doc redirect: ${r.hops.map((h) => `${h.status ?? '?'} ${h.url}`).join(' -> ')}`);
+    lines.push(`- net: req=${n.requestCount ?? 0} failed=${n.failedCount ?? 0} popups=${n.popupCount ?? 0} ws=${(n.webSockets || []).length} sw=${(n.serviceWorkers || []).length} har=${f.harEntries ?? 0}`);
+    if ((n.popups || []).length) lines.push(`- popup URLs: ${short(JSON.stringify(n.popups), 500)}`);
+    if ((n.webSockets || []).length) lines.push(`- websockets: ${short(JSON.stringify(n.webSockets), 400)}`);
+    const uniqChal = [...new Set((n.challenges || []).map((c) => `${c.kind} @ ${(c.url || '').slice(0, 110)} (${c.status ?? ''})`))];
+    if (uniqChal.length) lines.push(`- challenges (${(n.challenges || []).length}): ${short(uniqChal.slice(0, 4).join(' | '), 500)}`);
+    const failed = (n.failedRequests || []).slice(0, 6).map((r) => `${r.url?.host || '?'}${r.url?.path || ''} [${r.resourceType}] ${r.failure || ''}`);
+    if (failed.length) lines.push(`- failed: ${short(failed.join(' | '), 500)}`);
+    if ((f.apiCalls || []).length) {
+      lines.push('- API / auth calls:');
+      const seenApi = new Set();
+      for (const c of f.apiCalls) {
+        const k = `${c.method} ${c.url}`;
+        if (seenApi.has(k)) continue;
+        seenApi.add(k);
+        lines.push(`  - \`${c.method}\` \`${short(c.url, 150)}\` [${c.type}] → ${c.status ?? '?'}`);
+        if (seenApi.size >= 18) break;
       }
     }
   }
-  lines.push('\n## Hosts');
-  lines.push('| host | roles | types | statuses | flows | CSP | bundle evidence | samples |');
-  lines.push('|---|---|---|---|---|---|---|---|');
-  for (const h of s.hosts) {
-    lines.push(`| \`${h.host}\` | ${h.observedRoles.join(', ')} | ${h.resourceTypes.join(', ')} | ${h.statuses.join(', ')} | ${h.flows.join(', ')} | ${h.cspMentions.join('; ') || '—'} | ${h.bundleShas.join(',') || '—'} ${h.providerSignals.join(',')} | ${h.samplePaths.slice(0, 3).join(' ; ')} |`);
+
+  lines.push('', '## Cookies (names & flags only; values never collected)');
+  for (const c of s.cookies || []) {
+    lines.push(`- \`${c.domain}${c.path}\` **${c.name}** httpOnly=${c.httpOnly} secure=${c.secure} sameSite=${c.sameSite} sessionOnly=${c.sessionOnly} flows=${(c.flows || []).join(',')}`);
   }
-  lines.push('\n## CSP reports (unique per URL + kind)');
-  const seen = new Set();
-  for (const c of s.cspReports) {
-    const k = `${c.kind}|${c.url}`;
-    if (seen.has(k)) continue;
-    seen.add(k);
-    lines.push(`\n### ${c.flow} [${c.kind}] \`${c.url}\` (HTTP ${c.status})`);
-    for (const [d, v] of Object.entries(c.directives)) lines.push(`- **${d}**: ${v.join(' ')}`);
+
+  lines.push('', '## Static / public-metadata probes');
+  for (const p of s.staticProbes || []) {
+    lines.push(`- \`${p.host || 'claude.ai'}${p.path}\` → ${p.status ?? p.error} ${short(p.contentType, 40)} location=${short(p.location, 140)}`);
+    if (p.jsonKeys?.length) lines.push(`  - json keys: ${p.jsonKeys.join(', ')}`);
+    if (p.bodyPreview && !p.bodyPreview.startsWith('[omitted')) lines.push(`  - preview: \`${short(p.bodyPreview.replace(/\s+/g, ' '), 220)}\``);
   }
-  lines.push('\n## Cookies (names & flags only; values never collected)');
-  for (const c of s.cookies) {
-    lines.push(`- \`${c.domain}${c.path}\` **${c.name}** httpOnly=${c.httpOnly} secure=${c.secure} sameSite=${c.sameSite || '?'} sessionOnly=${c.sessionOnly} flows=${c.flows.join(',')}`);
+
+  lines.push('', '## JS bundle findings');
+  lines.push(`Provider signals: ${(s.bundles?.providerSignals || []).join(', ') || 'none'}`);
+  lines.push('', `API/auth/connector routes (${(s.bundles?.apiRoutes || []).length}): ${(s.bundles?.apiRoutes || []).slice(0, 200).map((r) => `\`${r}\``).join(', ') || 'none'}`);
+  const domainMap = new Map();
+  for (const b of bundles) for (const d of b.domainLiterals || []) if (!domainMap.has(d)) domainMap.set(d, (b.sha256_16 || '').slice(0, 6));
+  lines.push('', `Domain literals (${domainMap.size}): ${[...domainMap.entries()].sort().slice(0, 220).map(([d, sha]) => `\`${d}\`(${sha})`).join(', ') || 'none'}`);
+  lines.push('', 'Bundles scanned:');
+  for (const b of bundles) {
+    lines.push(`- \`${b.sha256_16 || 'skip'}\` ${short(b.url, 110)} (${b.status || b.error || b.skipped || '?'}, ${b.size || 0}B, lazy=${b.lazyChunkCount ?? 0}, origins=${(b.origins || []).length}, domains=${(b.domainLiterals || []).length}, routes=${(b.apiRoutes || []).length}${(b.providerSignals || []).length ? `, signals=${b.providerSignals.join('+')}` : ''})`);
   }
-  lines.push('\n## Static probes');
-  for (const p of s.staticProbes) {
-    lines.push(`- \`${p.path}\` → ${p.status ?? p.error} ${p.contentType || ''} location=${p.location || '—'}`);
-    if (p.bodyPreview && !p.bodyPreview.startsWith('[omitted')) lines.push(`  - body: \`${p.bodyPreview.replace(/\s+/g, ' ').slice(0, 500)}\``);
-  }
-  lines.push('\n## JS bundle findings');
-  lines.push(`Provider signals: ${s.bundles.providerSignals.join(', ') || 'none'}`);
-  lines.push(`API/auth/connector routes (${s.bundles.apiRoutes.length}):`);
-  for (const r of s.bundles.apiRoutes) lines.push(`- \`${r}\``);
-  lines.push('\nBundle-origin evidence:');
-  for (const b of s.bundles.reports) {
-    if (b.origins?.length) {
-      lines.push(`- \`${b.sha256_16}\` (${b.size}B, ${b.flow}) ${b.url}: ${b.origins.map((o) => o.origin).join(', ')}${b.providerSignals.length ? ` [signals: ${b.providerSignals.join(',')}]` : ''}`);
-    }
-  }
-  lines.push('\n## Redirect chains (all resource types, capped)');
-  let rc = 0;
+
+  lines.push('', '## Redirect chains (from flows, capped)');
+  let printed = 0;
   for (const f of s.flows) {
-    for (const r of (f.network?.redirects || [])) {
-      if (++rc > 40) break;
-      lines.push(`- [${r.flow}/${r.resourceType}] ${r.hops.map((h) => `${h.status ?? '?'} ${h.url}`).join(' -> ')}`);
+    for (const r of f.network?.redirects || []) {
+      if (++printed > 40) break;
+      lines.push(`- [${f.name}/${r.resourceType}] ${(r.hops || []).map((h) => `${h.status ?? '?'} ${short(String(h.url || '').replace(/\?.*$/, '?…'), 80)}`).join(' -> ')}`);
     }
+    if (printed > 40) break;
   }
 }
-const md = lines.join('\n');
-writeFileSync(path.join(outDir, 'check-report.md'), md);
-console.log(md.slice(0, 12000));
-if (md.length > 12000) console.log(`\n... (${md.length} chars total; full report in out/check-report.md)`);
+
+const output = lines.join('\n');
+writeFileSync(target, output);
+console.log(`Wrote ${target} (${output.length} chars)`);
