@@ -60,8 +60,15 @@ jobs:
           BUILD_TOOLS: ${{ env.BUILD_TOOLS }}
         run: |
           set -euo pipefail
-          yes | sdkmanager --licenses >/dev/null
-          sdkmanager "platforms;android-${COMPILE_SDK}" "build-tools;${BUILD_TOOLS}" >/dev/null
+          # `yes` exits via SIGPIPE once sdkmanager closes stdin; install + binary checks below gate success.
+          set +o pipefail
+          yes | sdkmanager --licenses >/dev/null 2>&1
+          set -o pipefail
+          sdkmanager --install "platforms;android-${COMPILE_SDK}" "build-tools;${BUILD_TOOLS}"
+          test -d "$ANDROID_HOME/platforms/android-${COMPILE_SDK}"
+          test -x "$ANDROID_HOME/build-tools/${BUILD_TOOLS}/aapt2"
+          test -x "$ANDROID_HOME/build-tools/${BUILD_TOOLS}/apksigner"
+          "$ANDROID_HOME/build-tools/${BUILD_TOOLS}/aapt2" version
           echo "SDK_READY platforms;android-${COMPILE_SDK} build-tools;${BUILD_TOOLS}"
 
       - name: Validate Gradle wrapper JAR against official checksums & recorded SHA-256
@@ -166,6 +173,7 @@ jobs:
         if: ${{ always() }}
         env:
           BUILD_TOOLS: ${{ env.BUILD_TOOLS }}
+          GRADLE_OUTCOME: ${{ steps.gradle.outcome }}
         run: |
           set -euo pipefail
           mkdir -p out
@@ -176,9 +184,13 @@ jobs:
           SUFFIX="$(grep -E '^DEBUG_APP_ID_SUFFIX=' gradle.properties | cut -d= -f2- | tr -d '\r')"
           if [ -n "${DEBUG_APP_ID_SUFFIX+x}" ]; then SUFFIX="$DEBUG_APP_ID_SUFFIX"; fi
           DBG="app/build/outputs/apk/debug/app-debug.apk"
-          test -f "$DBG"
           {
             echo "== Debug APK =="
+            if [ ! -f "$DBG" ]; then
+              echo "MISSING: $DBG (Gradle outcome: ${GRADLE_OUTCOME:-unknown})"
+              ls -la app/build/outputs/apk/debug/ 2>&1 || echo "debug output dir absent"
+              exit 1
+            fi
             ls -l "$DBG" | awk '{print "bytes=" $5}'
             sha256sum "$DBG"
             "$APKSIGNER" verify --verbose --print-certs "$DBG"
