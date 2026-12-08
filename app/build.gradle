@@ -41,6 +41,12 @@ android {
         }
     }
 
+    buildFeatures {
+        // Main sources read BuildConfig.DEBUG (console logging, WebContents debugging); AGP 8
+        // disables the BuildConfig generator by default.
+        buildConfig true
+    }
+
     compileOptions {
         // Java 17 for the Gradle/CI path (the androidTest sources use text blocks). The offline
         // pipeline that produced dist/ compiles the *main* sources separately at -source 8,
