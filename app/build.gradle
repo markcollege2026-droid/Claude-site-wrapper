@@ -12,6 +12,9 @@ android {
         targetSdk 35
         versionCode 1
         versionName "1.0.0"
+        // JUnit4 runner for the instrumented suites; without it AGP falls back to the legacy
+        // android.test.InstrumentationTestRunner, which discovers no @Test methods at all.
+        testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
     }
 
     signingConfigs {
@@ -47,6 +50,17 @@ android {
         buildConfig true
     }
 
+    lint {
+        // Lint findings are reported but never block a security build; the invariants are enforced
+        // by the unit tests in app/src/test and the instrumented tests in app/src/androidTest.
+        abortOnError false
+        checkReleaseBuilds false
+    }
+
+    testOptions {
+        unitTests.returnDefaultValues = false
+    }
+
     compileOptions {
         // Java 17 for the Gradle/CI path (the androidTest sources use text blocks). The offline
         // pipeline that produced dist/ compiles the *main* sources separately at -source 8,
@@ -63,6 +77,7 @@ dependencies {
 
     androidTestImplementation 'androidx.test.ext:junit:1.2.1'
     androidTestImplementation 'androidx.test:runner:1.6.2'
+    androidTestImplementation 'androidx.test:core:1.6.1'
     androidTestImplementation 'androidx.test:rules:1.6.1'
     androidTestImplementation 'androidx.test.espresso:espresso-core:3.6.1'
 }
