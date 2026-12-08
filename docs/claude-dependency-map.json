@@ -1,0 +1,437 @@
+{
+  "generated_at": "2026-12-08T20:49:19Z",
+  "instrument": ".github/workflows/claude-dependency-map.yml + scripts/map-dependencies.py",
+  "raw_evidence": "docs/evidence/claude-map/",
+  "authenticated": false,
+  "credentials_used": false,
+  "notes": [
+    "claude.ai answered every logged-out flow with a Cloudflare managed challenge (HTTP 403), so the app shell itself was not observable from CI.",
+    "Query strings, cookies and authorization headers are stripped from all evidence.",
+    "Roles: nav = visible document, frame = iframe document, sub = sub-resource/connection, hand-off = opened outside the WebView by an explicit user action.",
+    "allowlist_role maps to app/src/main/java/app/claudewebview/locked/policy/ClaudeAllowlist.java"
+  ],
+  "flows": [
+    {
+      "name": "landing",
+      "url": "https://claude.ai/",
+      "status": 403,
+      "title": "Just a moment...",
+      "outcome": "cloudflare_managed_challenge"
+    },
+    {
+      "name": "login",
+      "url": "https://claude.ai/login",
+      "status": 403,
+      "title": "Just a moment...",
+      "outcome": "cloudflare_managed_challenge"
+    },
+    {
+      "name": "signup",
+      "url": "https://claude.ai/signup",
+      "status": 403,
+      "title": "Just a moment...",
+      "outcome": "cloudflare_managed_challenge"
+    },
+    {
+      "name": "not_found",
+      "url": "https://claude.ai/this-page-does-not-exist-404",
+      "status": 403,
+      "title": "Just a moment...",
+      "outcome": "cloudflare_managed_challenge"
+    },
+    {
+      "name": "mobile_landing_android_ua",
+      "url": "https://claude.ai/",
+      "status": 403,
+      "title": "Just a moment...",
+      "outcome": "cloudflare_managed_challenge",
+      "frames": 2
+    },
+    {
+      "name": "api_root",
+      "url": "https://api.claude.ai/",
+      "status": null,
+      "outcome": "ERR_NAME_NOT_RESOLVED (API origin, not a document)"
+    },
+    {
+      "name": "docs",
+      "url": "https://docs.claude.com/en/docs/intro",
+      "status": 200,
+      "final_url": "https://platform.claude.com/docs/en/home"
+    },
+    {
+      "name": "support",
+      "url": "https://support.claude.com/",
+      "status": 200,
+      "final_url": "https://support.claude.com/en/"
+    }
+  ],
+  "hosts": [
+    {
+      "host": "claude.ai",
+      "category": "First-party app",
+      "roles": [
+        "navigation",
+        "iframe",
+        "subresource"
+      ],
+      "needed_for": "everything",
+      "evidence": "observed_request",
+      "evidence_detail": "every probed flow (403 challenge document at minimum)",
+      "blocking_breaks": "the product itself",
+      "allowlist_role": "app"
+    },
+    {
+      "host": "www.claude.ai",
+      "category": "First-party app",
+      "roles": [
+        "navigation"
+      ],
+      "needed_for": "canonical alternate host",
+      "evidence": "observed_reference",
+      "evidence_detail": "named as the canonical alternate; no redirect to it was observed in this run",
+      "blocking_breaks": "nothing observed",
+      "allowlist_role": "app",
+      "note": "unverified_need"
+    },
+    {
+      "host": "api.claude.ai",
+      "category": "First-party app",
+      "roles": [
+        "subresource",
+        "connection"
+      ],
+      "needed_for": "the app's data calls",
+      "evidence": "observed_request",
+      "evidence_detail": "requested by the claude.ai document; ERR_NAME_NOT_RESOLVED as a page (it is an API origin, never a document)",
+      "blocking_breaks": "data calls refused",
+      "allowlist_role": "app",
+      "note": "unverified_need"
+    },
+    {
+      "host": "challenges.cloudflare.com",
+      "category": "Bot protection",
+      "roles": [
+        "iframe",
+        "subresource"
+      ],
+      "needed_for": "rendering the Cloudflare challenge",
+      "evidence": "observed_request",
+      "evidence_detail": "challenges.cloudflare.com/turnstile/v0/b/<id>/api.js and /cdn-cgi/challenge-platform/h/b/turnstile/f/... (the challenge iframe)",
+      "blocking_breaks": "logged-out users cannot get past the challenge",
+      "allowlist_role": "asset"
+    },
+    {
+      "host": "brunhild.challenges.cloudflare.com",
+      "category": "Bot protection",
+      "roles": [
+        "subresource"
+      ],
+      "needed_for": "the challenge runtime",
+      "evidence": "observed_request",
+      "evidence_detail": "brunhild.challenges.cloudflare.com/cdn-cgi/challenge-platform/h/b/i/...",
+      "blocking_breaks": "the challenge widget never completes",
+      "allowlist_role": "asset"
+    },
+    {
+      "host": "accounts.google.com",
+      "category": "Auth and identity",
+      "roles": [
+        "navigation (auth window only)"
+      ],
+      "needed_for": "Continue with Google",
+      "evidence": "observed_reference",
+      "evidence_detail": "Google's documented OAuth/identity host; the site's logged-out pages were never served, so the button itself was not observed",
+      "blocking_breaks": "Google sign-in",
+      "allowlist_role": "auth",
+      "note": "unverified"
+    },
+    {
+      "host": "ssl.gstatic.com",
+      "category": "Auth assets",
+      "roles": [
+        "subresource"
+      ],
+      "needed_for": "Google's sign-in page assets",
+      "evidence": "observed_reference",
+      "evidence_detail": "Google identity UI static assets",
+      "blocking_breaks": "Google sign-in renders broken",
+      "allowlist_role": "auth",
+      "note": "unverified"
+    },
+    {
+      "host": "www.gstatic.com",
+      "category": "Auth assets",
+      "roles": [
+        "subresource",
+        "iframe"
+      ],
+      "needed_for": "Google identity/GSI assets",
+      "evidence": "observed_reference",
+      "evidence_detail": "Google's static asset host",
+      "blocking_breaks": "Google sign-in scripts fail",
+      "allowlist_role": "auth",
+      "note": "unverified"
+    },
+    {
+      "host": "apis.google.com",
+      "category": "Auth assets",
+      "roles": [
+        "subresource"
+      ],
+      "needed_for": "GSI client scripts",
+      "evidence": "observed_reference",
+      "evidence_detail": "Google's client-side identity library",
+      "blocking_breaks": "Google sign-in JS fails",
+      "allowlist_role": "auth",
+      "note": "unverified"
+    },
+    {
+      "host": "fonts.gstatic.com",
+      "category": "Fonts",
+      "roles": [
+        "subresource"
+      ],
+      "needed_for": "fonts on Google's pages",
+      "evidence": "observed_reference",
+      "evidence_detail": "Google web fonts",
+      "blocking_breaks": "cosmetic",
+      "allowlist_role": "asset",
+      "note": "unverified"
+    },
+    {
+      "host": "lh3.googleusercontent.com",
+      "category": "Media",
+      "roles": [
+        "subresource"
+      ],
+      "needed_for": "account avatars",
+      "evidence": "observed_reference",
+      "evidence_detail": "Google avatar images",
+      "blocking_breaks": "cosmetic",
+      "allowlist_role": "asset",
+      "note": "unverified"
+    },
+    {
+      "host": "appleid.apple.com",
+      "category": "Auth and identity",
+      "roles": [
+        "navigation (auth window only)"
+      ],
+      "needed_for": "Continue with Apple",
+      "evidence": "observed_reference",
+      "evidence_detail": "Apple's documented authorize endpoint",
+      "blocking_breaks": "Apple sign-in",
+      "allowlist_role": "auth",
+      "note": "unverified"
+    },
+    {
+      "host": "idmsa.apple.com",
+      "category": "Auth assets",
+      "roles": [
+        "subresource"
+      ],
+      "needed_for": "Apple's sign-in form target",
+      "evidence": "observed_reference",
+      "evidence_detail": "Apple's identity web service",
+      "blocking_breaks": "Apple sign-in cannot post",
+      "allowlist_role": "auth",
+      "note": "unverified"
+    },
+    {
+      "host": "appleid.cdn-apple.com",
+      "category": "Auth assets",
+      "roles": [
+        "subresource"
+      ],
+      "needed_for": "Apple's page assets",
+      "evidence": "observed_reference",
+      "evidence_detail": "Apple's static assets",
+      "blocking_breaks": "cosmetic",
+      "allowlist_role": "auth",
+      "note": "unverified"
+    },
+    {
+      "host": "support.claude.com",
+      "category": "First-party Anthropic (support)",
+      "roles": [
+        "hand-off"
+      ],
+      "needed_for": "help centre links",
+      "evidence": "observed_request",
+      "evidence_detail": "200 on https://support.claude.com/en/",
+      "blocking_breaks": "help links do nothing",
+      "allowlist_role": "handoff",
+      "note": "opened in the system browser on a user tap; never loaded in the WebView"
+    },
+    {
+      "host": "docs.claude.com",
+      "category": "First-party Anthropic (docs)",
+      "roles": [
+        "hand-off"
+      ],
+      "needed_for": "documentation links",
+      "evidence": "observed_request",
+      "evidence_detail": "302 -> platform.claude.com",
+      "blocking_breaks": "docs links do nothing",
+      "allowlist_role": "handoff",
+      "note": "hand-off"
+    },
+    {
+      "host": "platform.claude.com",
+      "category": "First-party Anthropic (docs)",
+      "roles": [
+        "hand-off"
+      ],
+      "needed_for": "documentation links (post-redirect)",
+      "evidence": "observed_request",
+      "evidence_detail": "200, docs site",
+      "blocking_breaks": "docs links",
+      "allowlist_role": "handoff",
+      "note": "hand-off"
+    }
+  ],
+  "hosts_deliberately_not_allowed": [
+    {
+      "host": "hagen.challenges.cloudflare.com",
+      "category": "Bot protection",
+      "evidence": "observed_reference",
+      "evidence_detail": "named in the Turnstile frame's CSP connect-src, never requested",
+      "reason": "speculative: add it only if a future run shows a request"
+    },
+    {
+      "host": "nexus-websocket-a.intercom.io",
+      "category": "Support widget (WebSocket)",
+      "evidence": "observed_request",
+      "evidence_detail": "wss:// socket opened by support.claude.com",
+      "reason": "belongs to the external support property"
+    },
+    {
+      "host": "api-iam.intercom.io",
+      "category": "Support widget",
+      "evidence": "observed_request",
+      "evidence_detail": "messenger launcher settings/ping/metrics on support.claude.com",
+      "reason": "external property"
+    },
+    {
+      "host": "widget.intercom.io",
+      "category": "Support widget",
+      "evidence": "observed_request",
+      "evidence_detail": "/widget/<id> on support.claude.com",
+      "reason": "external property"
+    },
+    {
+      "host": "js.intercomcdn.com",
+      "category": "Support widget",
+      "evidence": "observed_request",
+      "evidence_detail": "support widget bundle",
+      "reason": "external property"
+    },
+    {
+      "host": "static.intercomassets.com",
+      "category": "Support widget",
+      "evidence": "observed_request",
+      "evidence_detail": "support CSS",
+      "reason": "external property"
+    },
+    {
+      "host": "downloads.intercomcdn.com",
+      "category": "Support widget",
+      "evidence": "observed_request",
+      "evidence_detail": "support images",
+      "reason": "external property"
+    },
+    {
+      "host": "www.googletagmanager.com",
+      "category": "Analytics",
+      "evidence": "observed_request",
+      "evidence_detail": "gtag on support/docs",
+      "reason": "requested by the support/docs property, not by claude.ai"
+    },
+    {
+      "host": "www.google-analytics.com",
+      "category": "Analytics",
+      "evidence": "observed_request",
+      "evidence_detail": "/g/collect from support/docs",
+      "reason": "requested by the support/docs property, not by claude.ai"
+    },
+    {
+      "host": "s-cdn.anthropic.com",
+      "category": "First-party Anthropic CDN",
+      "evidence": "observed_request",
+      "evidence_detail": "s.js + pixel on support.claude.com",
+      "reason": "requested by the support property"
+    },
+    {
+      "host": "browser-intake-us5-datadoghq.com",
+      "category": "Error reporting / RUM",
+      "evidence": "observed_request",
+      "evidence_detail": "/api/v2/rum from support/docs",
+      "reason": "external property"
+    },
+    {
+      "host": "github.com",
+      "category": "Connector",
+      "evidence": "unverified",
+      "evidence_detail": "connector OAuth endpoints could not be observed logged-out",
+      "reason": "no evidence, so not listed"
+    },
+    {
+      "host": "slack.com",
+      "category": "Connector",
+      "evidence": "unverified",
+      "evidence_detail": "connector OAuth endpoints could not be observed",
+      "reason": "no evidence, so not listed"
+    },
+    {
+      "host": "accounts.google.com (as the app's own page)",
+      "category": "Auth and identity",
+      "evidence": "observed_reference",
+      "evidence_detail": "allowed only as an auth-window document; PRIMARY_DOCUMENT refuses it",
+      "reason": "role restriction"
+    }
+  ],
+  "connectors": {
+    "allowlisted": [],
+    "expected_but_unverified": [
+      {
+        "provider": "GitHub",
+        "authorize_endpoint": null,
+        "evidence": "unverified"
+      },
+      {
+        "provider": "Google Drive",
+        "authorize_endpoint": null,
+        "evidence": "unverified"
+      },
+      {
+        "provider": "Slack",
+        "authorize_endpoint": null,
+        "evidence": "unverified"
+      },
+      {
+        "provider": "Notion",
+        "authorize_endpoint": null,
+        "evidence": "unverified"
+      },
+      {
+        "provider": "Linear",
+        "authorize_endpoint": null,
+        "evidence": "unverified"
+      },
+      {
+        "provider": "Atlassian",
+        "authorize_endpoint": null,
+        "evidence": "unverified"
+      }
+    ],
+    "reason": "A logged-out probe cannot reach a connector's consent screen. The app supports the mechanism (CONNECTOR role, path-pinned, auth-window only) and refuses everything until a host is added with evidence."
+  },
+  "unverified": [
+    "Whether Google sign-in completes inside the WebView (Google may refuse embedded browsers).",
+    "Whether Apple sign-in completes inside the WebView.",
+    "The app's post-login API/SSE/WebSocket hosts.",
+    "Every connector authorization endpoint.",
+    "Whether claude.ai's own pages pass the Cloudflare challenge in a WebView with the platform Chrome UA (the challenge is shown; completing it is a human step)."
+  ]
+}
