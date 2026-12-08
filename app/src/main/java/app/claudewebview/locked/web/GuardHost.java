@@ -123,12 +123,6 @@ public interface GuardHost {
 
     void onFullscreenExitRequested();
 
-    /**
-     * The page asked for control of the screen orientation (fullscreen video). Always honoured: it
-     * changes nothing about what may be loaded, and a video stuck in the wrong orientation is a bug.
-     */
-    void onFullscreenOrientation(int requestedOrientation);
-
     /** Transient, in-app message for the user. */
     void onMessage(String message);
 }

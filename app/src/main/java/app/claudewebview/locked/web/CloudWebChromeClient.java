@@ -260,15 +260,10 @@ public class CloudWebChromeClient extends WebChromeClient {
         host.onFullscreenExitRequested();
     }
 
-    /**
-     * A page asked to lock the orientation (full-screen video). Honoured: it changes nothing about what
-     * may be loaded, and a video stuck in the wrong orientation is a bug. The default implementation is
-     * a no-op, which is why the reference's full-screen video rotated wrongly.
-     */
-    @Override
-    public void onFullscreenOrientation(int requestedOrientation) {
-        host.onFullscreenOrientation(requestedOrientation);
-    }
+    // Note on orientation: WebChromeClient has no orientation callback on any supported API level (the
+    // reference app assumed one, which would not have compiled). Full-screen video instead asks the
+    // activity directly through onShowCustomView, and the activity leaves the orientation to the device
+    // unless the user rotates it - the same behaviour a browser has.
 
     // ---------------------------------------------------------------------------------------------
     // Diagnostics

@@ -818,6 +818,7 @@ public class MainActivity extends Activity implements GuardHost {
 
     @Override
     public PolicyConfig policy() {
+        // A GuardHost is always the activity for real WebViews; a test harness supplies its own.
         return policy;
     }
 
@@ -1559,17 +1560,6 @@ public class MainActivity extends Activity implements GuardHost {
     @Override
     public void onFullscreenExitRequested() {
         exitFullscreen(true);
-    }
-
-    @Override
-    public void onFullscreenOrientation(int requestedOrientation) {
-        try {
-            setRequestedOrientation(requestedOrientation == ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-                    ? ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-                    : requestedOrientation);
-        } catch (Throwable ignored) {
-            // Orientation is cosmetic; never let it fail a video.
-        }
     }
 
     private void exitFullscreen(boolean notifyPage) {

@@ -389,7 +389,7 @@ public class CloudWebViewClient extends WebViewClient {
         return false;
     }
 
-    static void postToUi(WebView view, Runnable action) {
+    public static void postToUi(WebView view, Runnable action) {
         if (view != null) {
             view.post(action);
         } else {
@@ -398,7 +398,7 @@ public class CloudWebViewClient extends WebViewClient {
     }
 
     /** Detach and destroy a WebView without letting a throwable escape a callback. */
-    static void destroyQuietly(WebView webView) {
+    public static void destroyQuietly(WebView webView) {
         if (webView == null) {
             return;
         }
@@ -414,7 +414,7 @@ public class CloudWebViewClient extends WebViewClient {
     }
 
     /** Exposed for the pop-up router's diagnostics. */
-    static String hostOf(String url) {
+    public static String hostOf(String url) {
         try {
             Uri uri = Uri.parse(url);
             String host = uri.getHost();
