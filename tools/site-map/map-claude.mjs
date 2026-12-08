@@ -594,12 +594,8 @@ async function scanBundles(context) {
         const h = hostBook.get(describeUrl(o.origin).host);
         if (h) for (const p of o.samplePaths.slice(0, 2)) h.samplePaths.add(`[bundle ${sha}] ${p}`);
       }
-      for (const dom of extracted.domainLiterals) {
-        const bare = dom.replace(/^\*\./, '');
-        noteHost(`https://${bare}/`, flow, { role: 'bundle-domain-literal', bundleSha: sha });
-        const h = hostBook.get(bare);
-        if (h && dom.startsWith('*.')) h.cspDirectives.add(`bundle-wildcard:${dom}`);
-      }
+      // Bare domain literals stay inside summary.bundles (filtered by distill-evidence.mjs);
+      // only real URLs (origins), network requests, and CSP sources enter the live host book.
       for (const sig of extracted.providerSignals) {
         noteHost('https://claude.ai/', flow, { role: 'bundle-provider-signal', bundleSha: sha, providerSignal: sig });
       }

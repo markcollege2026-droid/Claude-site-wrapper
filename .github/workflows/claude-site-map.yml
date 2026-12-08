@@ -81,6 +81,11 @@ jobs:
           if [ -f out/summary.json ]; then echo "produced=true" >> "$GITHUB_OUTPUT"; else echo "produced=false" >> "$GITHUB_OUTPUT"; fi
           exit "$rc"
 
+      - name: Distill compact core & bundle evidence
+        if: ${{ steps.mapper.outputs.produced == 'true' }}
+        working-directory: tools/site-map
+        run: node distill-evidence.mjs out
+
       - name: Verify artifacts contain no cookies, tokens, or bodies
         if: ${{ steps.mapper.outputs.produced == 'true' }}
         working-directory: tools/site-map
@@ -115,6 +120,28 @@ jobs:
           CHECK_TITLE: claude.ai host matrix & CSP directives
           CHECK_CONCLUSION: success
           CHECK_SUMMARY_FILE: out/check-report-hosts.md
+        run: node ../../tools/ci/publish-check-run.mjs
+
+      - name: Publish distilled core evidence
+        if: ${{ steps.mapper.outputs.produced == 'true' && success() }}
+        working-directory: tools/site-map
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          CHECK_NAME: claude-evidence-core
+          CHECK_TITLE: Sanitized claude.ai core evidence (flows, hosts, full CSP, popups, cookies)
+          CHECK_CONCLUSION: success
+          CHECK_SUMMARY_FILE: out/evidence-core.md
+        run: node ../../tools/ci/publish-check-run.mjs
+
+      - name: Publish distilled JS bundle evidence
+        if: ${{ steps.mapper.outputs.produced == 'true' && success() }}
+        working-directory: tools/site-map
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          CHECK_NAME: claude-evidence-bundles
+          CHECK_TITLE: Sanitized claude.ai first-party JS bundle origins, routes & connectors
+          CHECK_CONCLUSION: success
+          CHECK_SUMMARY_FILE: out/evidence-bundles.md
         run: node ../../tools/ci/publish-check-run.mjs
 
       - name: Upload sanitized mapping evidence
