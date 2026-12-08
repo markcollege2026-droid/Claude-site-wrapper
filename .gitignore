@@ -1,0 +1,27 @@
+# Gradle / Android build output
+.gradle/
+build/
+**/build/
+local.properties
+*.apk
+*.aab
+*.aar
+
+# Signing material must never be committed (CI decodes secrets into runner temp storage only)
+*.jks
+*.keystore
+*.p12
+
+# IDE / OS
+.idea/
+*.iml
+.DS_Store
+captures/
+
+# Node / mapper output (only sanitized summaries under docs/evidence/ are committed)
+node_modules/
+tools/site-map/out/
+*.hprof
+test-results/
+screenshots/
+.arena/

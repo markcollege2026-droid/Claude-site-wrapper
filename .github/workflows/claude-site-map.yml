@@ -1,0 +1,181 @@
+name: Claude site mapping & toolchain probe
+
+# Empirical Phase 2 mapping of claude.ai (logged-out flows only) plus a fast probe of current
+# Android/Gradle dependency metadata. No credentials are requested or used; HARs are sanitized in
+# memory and then independently verified before upload.
+#
+# Note: until this file reaches the default branch (`main`), GitHub only allows `workflow_dispatch`
+# for workflows present on `main`; on this working branch it runs automatically on `push` whenever
+# `tools/site-map/**` or this workflow changes.
+
+on:
+  push:
+    branches:
+      - 'arena/**'
+    paths:
+      - 'tools/site-map/**'
+      - '.github/workflows/claude-site-map.yml'
+  pull_request:
+    paths:
+      - 'tools/site-map/**'
+      - '.github/workflows/claude-site-map.yml'
+  workflow_dispatch:
+    inputs:
+      settle_ms:
+        description: 'Per-page settle time in milliseconds'
+        required: false
+        default: '5000'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: claude-site-map-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  map-claude:
+    name: Map claude.ai logged-out flows (Playwright)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Node 22
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: tools/site-map/package-lock.json
+
+      - name: Install locked mapper dependencies
+        working-directory: tools/site-map
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+        run: npm ci --no-audit --no-fund
+
+      - name: Unit-test the HAR sanitizer locally
+        working-directory: tools/site-map
+        run: node --test sanitize.test.mjs
+
+      - name: Install Chromium for Playwright
+        working-directory: tools/site-map
+        run: npx playwright install --with-deps chromium
+
+      - name: Run logged-out claude.ai mapping
+        working-directory: tools/site-map
+        env:
+          SETTLE_MS: ${{ github.event_name == 'workflow_dispatch' && inputs.settle_ms || '5000' }}
+        run: |
+          set -o pipefail
+          node map-claude.mjs 2>&1 | tee /tmp/map-claude.log
+
+      - name: Verify artifacts contain no cookies, tokens, or bodies
+        working-directory: tools/site-map
+        run: node verify-artifact.mjs out
+
+      - name: Print host and CSP diagnostics
+        working-directory: tools/site-map
+        shell: bash
+        run: |
+          node --input-type=module - <<'JS'
+          import { readFileSync } from 'node:fs';
+          const s = JSON.parse(readFileSync('out/summary.json', 'utf8'));
+          console.log('=== Observed hosts (host | roles | resourceTypes | flows | CSP | bundles) ===');
+          for (const h of s.hosts) {
+            console.log(`${h.host.padEnd(42)} | ${h.observedRoles.join(',').slice(0, 48)} | ${h.resourceTypes.join(',')} | ${h.flows.join(',')} | csp=${h.cspMentions.length} bundles=${h.bundleShas.length}`);
+          }
+          console.log('\n=== Bundle provider signals ===');
+          console.log(s.bundles.providerSignals.join(', '));
+          console.log(`\nBundles: scanned ${s.bundles.scanned}/${s.bundles.discovered}; API routes: ${s.bundles.apiRoutes.length}`);
+          console.log('\n=== Cookie names (values never recorded) ===');
+          for (const c of s.cookies) console.log(`${c.domain} ${c.name} httpOnly=${c.httpOnly} secure=${c.secure} sameSite=${c.sameSite} sessionOnly=${c.sessionOnly}`);
+          console.log('\n=== Challenges / interstitials ===');
+          for (const f of s.flows) {
+            if (f.network?.challenges?.length) console.log(f.name, JSON.stringify(f.network.challenges));
+          }
+          JS
+
+      - name: Upload sanitized mapping evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: claude-site-map
+          path: |
+            tools/site-map/out/summary.json
+            tools/site-map/out/har/**
+            tools/site-map/out/screenshots/**
+            /tmp/map-claude.log
+          if-no-files-found: warn
+          retention-days: 30
+
+  toolchain-probe:
+    name: Probe current Gradle / AGP / AndroidX versions and runner SDK
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Query upstream metadata and runner SDK inventory
+        shell: bash
+        run: |
+          set -uo pipefail
+          mkdir -p toolchain-out/meta
+          fetch_meta() {
+            local group="$1" artifact="$2" base="$3" label="$4"
+            local url="${base}/$(echo "$group" | tr . /)/${artifact}/maven-metadata.xml"
+            curl -fsSL --max-time 20 "$url" -o "toolchain-out/meta/${label}.xml" || echo "WARN: could not fetch $url"
+          }
+          G='https://dl.google.com/dl/android/maven2'
+          M='https://repo.maven.apache.org/maven2'
+          fetch_meta com.android.tools.build gradle "$G" agp
+          fetch_meta androidx.webkit webkit "$G" androidx-webkit
+          fetch_meta androidx.core core "$G" androidx-core
+          fetch_meta androidx.core core-ktx "$G" androidx-core-ktx
+          fetch_meta androidx.appcompat appcompat "$G" androidx-appcompat
+          fetch_meta androidx.activity activity "$G" androidx-activity
+          fetch_meta androidx.swiperefreshlayout swiperefreshlayout "$G" androidx-swiperefreshlayout
+          fetch_meta androidx.test.ext junit "$G" androidx-test-ext-junit
+          fetch_meta androidx.test runner "$G" androidx-test-runner
+          fetch_meta androidx.test core "$G" androidx-test-core
+          fetch_meta org.jetbrains.kotlin kotlin-gradle-plugin "$M" kotlin-gradle-plugin
+          fetch_meta junit junit "$M" junit4
+          curl -fsSL --max-time 20 https://services.gradle.org/versions/current -o toolchain-out/gradle-current.json || true
+          for v in 8.14.8 9.2.1 9.9.3; do
+            curl -fsSL --max-time 20 "https://services.gradle.org/distributions/gradle-${v}-bin.zip.sha256" -o "toolchain-out/gradle-${v}-bin.zip.sha256" || true
+          done
+          {
+            echo "java: $(java -version 2>&1 | head -1)"
+            echo "ANDROID_HOME=${ANDROID_HOME:-}"
+            echo "platforms: $(ls "${ANDROID_HOME:-/nonexistent}/platforms" 2>/dev/null | tr '\n' ' ')"
+            echo "build-tools: $(ls "${ANDROID_HOME:-/nonexistent}/build-tools" 2>/dev/null | tr '\n' ' ')"
+          } | tee toolchain-out/runner-sdk.txt
+
+          python3 - <<'PY'
+          import glob, json, os, re, xml.etree.ElementTree as ET
+          report = {'runner': open('toolchain-out/runner-sdk.txt').read(), 'artifacts': {}}
+          for p in sorted(glob.glob('toolchain-out/meta/*.xml')):
+              root = ET.parse(p).getroot()
+              vs = [v.text for v in root.findall('./versioning/versions/version')]
+              stable = [v for v in vs if not re.search(r'alpha|beta|rc|m\d|snapshot', v, re.I)]
+              info = {'latest': root.findtext('./versioning/latest'), 'release': root.findtext('./versioning/release'), 'lastStable': stable[-6:], 'lastAll': vs[-8:]}
+              report['artifacts'][os.path.basename(p)[:-4]] = info
+              print(f"{os.path.basename(p)[:-4]:32s} release={info['release']} lastStable={info['lastStable']}")
+          if os.path.exists('toolchain-out/gradle-current.json'):
+              report['gradleCurrent'] = json.load(open('toolchain-out/gradle-current.json'))
+              print('gradle current:', report['gradleCurrent'].get('version'))
+          for p in sorted(glob.glob('toolchain-out/*.sha256')):
+              report[os.path.basename(p)] = open(p).read().strip()
+              print(os.path.basename(p), report[os.path.basename(p)])
+          json.dump(report, open('toolchain-out/toolchain-report.json', 'w'), indent=2)
+          PY
+
+      - name: Upload toolchain report
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: toolchain-probe
+          path: toolchain-out/**
+          if-no-files-found: warn
+          retention-days: 14
