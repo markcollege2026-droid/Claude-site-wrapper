@@ -334,7 +334,7 @@ async function inspectPage(page, flowName, bag, { screenshotName } = {}) {
     }
     dom.scripts = (dom.scripts || []).map((s) => sanitizeUrl(new URL(s, page.url()).toString()));
     dom.url = sanitizeUrl(dom.url);
-    if (dom.challengeText) bag.challenges.push({ kind: 'challenge-or-interstitial-text', url: sanitizeUrl(page.url()), title: dom.title });
+    if (dom.challengeText && page) bag.challenges.push({ kind: 'challenge-or-interstitial-text', url: sanitizeUrl(page.url()), title: dom.title });
   }
   const cookies = await contextCookies(page.context());
   recordCookies(cookies, flowName);
@@ -370,17 +370,18 @@ async function runFlow(browser, { name, url = 'https://claude.ai/', ua = CHROME_
     serviceWorkers: 'allow',
   });
   attachObservers(context, name, bag);
-  const page = await context.newPage();
-  page.setDefaultTimeout(15000);
-  page.on('worker', (w) => {
-    bag.workers.push(sanitizeUrl(w.url()));
-    noteHost(w.url(), name, { resourceType: 'worker', role: 'worker' });
-  });
-  page.on('framenavigated', (frame) => {
-    if (frame === page.mainFrame()) noteHost(frame.url(), name, { role: 'navigation' });
-  });
   const record = { name, startedUrl: sanitizeUrl(url), userAgentKind: ua === WEBVIEW_ANDROID_UA ? 'android-webview-wv' : 'android-chrome', viewport };
+  let page = null;
   try {
+    page = await context.newPage();
+    page.setDefaultTimeout(15000);
+    page.on('worker', (w) => {
+      bag.workers.push(sanitizeUrl(w.url()));
+      noteHost(w.url(), name, { resourceType: 'worker', role: 'worker' });
+    });
+    page.on('framenavigated', (frame) => {
+      if (frame === page.mainFrame()) noteHost(frame.url(), name, { role: 'navigation' });
+    });
     if (url) {
       const resp = await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 35000 }).catch((e) => {
         record.gotoError = String(e.message || e).slice(0, 200);
@@ -398,9 +399,10 @@ async function runFlow(browser, { name, url = 'https://claude.ai/', ua = CHROME_
         record[`popupDom${i}`] = await inspectPage(popup, name, bag, { screenshotName: `${name}-popup${i}` });
       }
     }
-    record.finalUrl = sanitizeUrl(page.url());
+    record.finalUrl = page ? sanitizeUrl(page.url()) : null;
   } catch (e) {
     record.error = redactTextSecrets(String(e.stack || e)).slice(0, 1000);
+    console.error(`[flow:${name}] ERROR: ${record.error.split('\n')[0]}`);
   } finally {
     await context.close().catch(() => {});
     try {
@@ -662,4 +664,11 @@ async function main() {
   }
 }
 
-await main();
+try {
+  await main();
+} catch (e) {
+  await mkdir(OUT_DIR, { recursive: true }).catch(() => {});
+  await writeFile(path.join(OUT_DIR, 'fatal.txt'), redactTextSecrets(String(e.stack || e)).slice(0, 4000)).catch(() => {});
+  console.error('[fatal]', redactTextSecrets(String(e.stack || e)).slice(0, 2000));
+  process.exitCode = 1;
+}

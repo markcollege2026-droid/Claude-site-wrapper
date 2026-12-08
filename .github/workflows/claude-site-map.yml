@@ -14,10 +14,12 @@ on:
       - 'arena/**'
     paths:
       - 'tools/site-map/**'
+      - 'tools/ci/**'
       - '.github/workflows/claude-site-map.yml'
   pull_request:
     paths:
       - 'tools/site-map/**'
+      - 'tools/ci/**'
       - '.github/workflows/claude-site-map.yml'
   workflow_dispatch:
     inputs:
@@ -38,6 +40,10 @@ jobs:
     name: Map claude.ai logged-out flows (Playwright)
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    permissions:
+      contents: read
+      # Allows publishing an API-readable diagnostic Check Run (no repo content access).
+      checks: write
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -64,38 +70,38 @@ jobs:
         run: npx playwright install --with-deps chromium
 
       - name: Run logged-out claude.ai mapping
+        id: mapper
         working-directory: tools/site-map
         env:
           SETTLE_MS: ${{ github.event_name == 'workflow_dispatch' && inputs.settle_ms || '5000' }}
         run: |
-          set -o pipefail
+          set -uo pipefail
           node map-claude.mjs 2>&1 | tee /tmp/map-claude.log
+          rc=${PIPESTATUS[0]}
+          if [ -f out/summary.json ]; then echo "produced=true" >> "$GITHUB_OUTPUT"; else echo "produced=false" >> "$GITHUB_OUTPUT"; fi
+          exit "$rc"
 
       - name: Verify artifacts contain no cookies, tokens, or bodies
+        if: ${{ steps.mapper.outputs.produced == 'true' }}
         working-directory: tools/site-map
         run: node verify-artifact.mjs out
 
-      - name: Print host and CSP diagnostics
+      - name: Render host, flow and CSP diagnostics
+        if: always()
         working-directory: tools/site-map
-        shell: bash
-        run: |
-          node --input-type=module - <<'JS'
-          import { readFileSync } from 'node:fs';
-          const s = JSON.parse(readFileSync('out/summary.json', 'utf8'));
-          console.log('=== Observed hosts (host | roles | resourceTypes | flows | CSP | bundles) ===');
-          for (const h of s.hosts) {
-            console.log(`${h.host.padEnd(42)} | ${h.observedRoles.join(',').slice(0, 48)} | ${h.resourceTypes.join(',')} | ${h.flows.join(',')} | csp=${h.cspMentions.length} bundles=${h.bundleShas.length}`);
-          }
-          console.log('\n=== Bundle provider signals ===');
-          console.log(s.bundles.providerSignals.join(', '));
-          console.log(`\nBundles: scanned ${s.bundles.scanned}/${s.bundles.discovered}; API routes: ${s.bundles.apiRoutes.length}`);
-          console.log('\n=== Cookie names (values never recorded) ===');
-          for (const c of s.cookies) console.log(`${c.domain} ${c.name} httpOnly=${c.httpOnly} secure=${c.secure} sameSite=${c.sameSite} sessionOnly=${c.sessionOnly}`);
-          console.log('\n=== Challenges / interstitials ===');
-          for (const f of s.flows) {
-            if (f.network?.challenges?.length) console.log(f.name, JSON.stringify(f.network.challenges));
-          }
-          JS
+        run: node render-check-report.mjs
+
+      - name: Publish API-readable mapping diagnostics
+        if: always()
+        working-directory: tools/site-map
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          CHECK_NAME: claude-map-diagnostics
+          CHECK_TITLE: claude.ai logged-out dependency mapping (${{ job.status }})
+          CHECK_CONCLUSION: ${{ job.status == 'success' && 'success' || 'failure' }}
+          CHECK_SUMMARY_FILE: out/check-report.md
+          CHECK_TEXT_FILE: /tmp/map-claude.log
+        run: node ../../tools/ci/publish-check-run.mjs
 
       - name: Upload sanitized mapping evidence
         if: always()
@@ -103,9 +109,7 @@ jobs:
         with:
           name: claude-site-map
           path: |
-            tools/site-map/out/summary.json
-            tools/site-map/out/har/**
-            tools/site-map/out/screenshots/**
+            tools/site-map/out/**
             /tmp/map-claude.log
           if-no-files-found: warn
           retention-days: 30
@@ -114,6 +118,9 @@ jobs:
     name: Probe current Gradle / AGP / AndroidX versions and runner SDK
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      contents: read
+      checks: write
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -171,6 +178,16 @@ jobs:
               print(os.path.basename(p), report[os.path.basename(p)])
           json.dump(report, open('toolchain-out/toolchain-report.json', 'w'), indent=2)
           PY
+
+      - name: Publish API-readable toolchain diagnostics
+        if: always()
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          CHECK_NAME: toolchain-diagnostics
+          CHECK_TITLE: Gradle / AGP / AndroidX / SDK metadata
+          CHECK_CONCLUSION: ${{ job.status == 'success' && 'success' || 'failure' }}
+          CHECK_TEXT_FILE: toolchain-out/toolchain-report.json
+        run: node tools/ci/publish-check-run.mjs
 
       - name: Upload toolchain report
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
