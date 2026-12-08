@@ -36,6 +36,7 @@ of claude.ai (`docs/claude-dependency-map.md` / `.json`, evidence in `docs/evide
 | **claude.ai's page is actually rendered by this app on the emulator**: the main frame reaches `https://claude.ai/`, stays allow-listed, and the injected layout script runs there without throwing | same run — `LivePageTest.claudeAiLoadsInAppAndStaysOnAnAllowListedOrigin`, `longChatScrollingWorks` |
 | **A refused URL never renders its content on device**: `https://example.com/` is refused both through the app's vetted entry point and through a raw `loadUrl`; the page's text never appears and the refusal is counted | same run — `LivePageTest.nonAllowListedUrlDoesNotLoad` |
 | The instrumented compile and device run are separately reported, so a red emulator names its own cause | `docs/ci/instrumented-compile.md` |
+| **The app renders claude.ai's Cloudflare challenge in-app on a stock API 34 emulator** — no address bar, no tabs, the Turnstile widget rendered rather than refused | run [48179228148](https://github.com/markcollege2026-droid/Claude-site-wrapper/actions/runs/48179228148) · `docs/evidence/device/cloudflare-challenge-in-app.png` (annotated in that folder's README) |
 
 ## 3. Not verified — and what would settle it
 
