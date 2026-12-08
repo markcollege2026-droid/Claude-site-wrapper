@@ -80,6 +80,63 @@ jobs:
           set -o pipefail
           ./gradlew --no-daemon :app:testDebugUnitTest --stacktrace 2>&1 | tee /tmp/unit-tests.log
 
+      # A transient dependency-store outage (429 / 5xx from Maven Central or Google's mirror) is not a
+      # test failure. Retry once, and record which attempt produced the results.
+      - name: Retry once on a transient dependency-store failure
+        if: failure()
+        run: |
+          set -o pipefail
+          if grep -qE "status code 429|status code 5[0-9][0-9]|Could not (GET|HEAD|resolve) " /tmp/unit-tests.log; then
+            echo "::warning title=Transient dependency-store failure::retrying the JVM suite once after 60s"
+            sleep 60
+            ./gradlew --no-daemon :app:testDebugUnitTest --stacktrace 2>&1 | tee /tmp/unit-tests.log
+          else
+            echo "::notice::first attempt did not look like a dependency-store failure; not retrying"
+            exit 1
+          fi
+
+      # The suite's own output is not readable from a check-run, so the compile/run failure text is
+      # committed. Without this, "0 test cases, 0 failed" is all a red run ever says.
+      - name: Record the JVM suite log when it does not produce results
+        if: always()
+        shell: bash
+        run: |
+          set -uo pipefail
+          if find app/build/test-results -name '*.xml' -print -quit 2>/dev/null | grep -q .; then
+            echo "::notice::test results present; no failure log to record"
+            : > docs/ci/unit-test-run.md
+            exit 0
+          fi
+          mkdir -p docs/ci
+          {
+            echo "# JVM suite run log (no results were produced)"
+            echo
+            echo "Generated $(date -u +%Y-%m-%dT%H:%MZ) by \`.github/workflows/android-build.yml\`"
+            echo "(run [${GITHUB_RUN_ID}](https://github.com/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}))."
+            echo
+            echo '```'
+            grep -vE "^\s+at " /tmp/unit-tests.log 2>/dev/null | tail -80 || echo "(no log)"
+            echo '```'
+            echo
+            echo "## Test sources present"
+            echo
+            echo '```'
+            find app/src/test -name '*.java' 2>/dev/null | sort || true
+            echo '```'
+          } > docs/ci/unit-test-run.md
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f docs/ci/unit-test-run.md
+          git diff --cached --quiet && { echo "::notice::nothing to commit"; exit 0; }
+          git commit -m "CI: JVM suite log $(date -u +%Y-%m-%dT%H:%MZ) [skip ci]" || true
+          BRANCH="${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}"
+          for attempt in 1 2 3; do
+            if git push origin "HEAD:${BRANCH}"; then exit 0; fi
+            sleep 5
+            git pull --rebase --autostash origin "${BRANCH}" || true
+          done
+          echo "::warning title=push failed::could not commit the JVM suite log"
+
       - name: Summarise and annotate test results
         if: always()
         shell: bash
