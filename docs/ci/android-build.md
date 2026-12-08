@@ -1,7 +1,7 @@
 # Android build report
 
-Generated 2026-12-08T23:30Z by `.github/workflows/android-build.yml`
-(run [48186812048](https://github.com/markcollege2026-droid/Claude-site-wrapper/actions/runs/48186812048)).
+Generated 2026-12-08T23:39Z by `.github/workflows/android-build.yml`
+(run [48188290546](https://github.com/markcollege2026-droid/Claude-site-wrapper/actions/runs/48188290546)).
 
 ## APK badging (debug)
 ```
@@ -13,7 +13,7 @@ launchable-activity: name='app.claudewebview.locked.MainActivity'  label='' icon
 ```
 ## SHA-256
 ```
-95696f8cbe941fd8aac1d9877d98b24920e3f0a72e5c605290c6a618af5b2d5a  app/build/outputs/apk/debug/app-debug.apk
+6145515c0ed292030d0e99245a4b554ce974f88136fee69324cd7ed3937dd93c  app/build/outputs/apk/debug/app-debug.apk
 ```
 ## Lint findings
 ```
@@ -100,10 +100,10 @@ swiperefreshlayout = "1.1.0"
 ```
 ## Gradle outcome
 ```
-> Task :app:mergeDebugJniLibFolders
 > Task :app:processDebugManifestForPackage
-> Task :app:checkDebugDuplicateClasses
 > Task :app:mergeDebugJavaResource
+> Task :app:checkDebugDuplicateClasses
+> Task :app:mergeDebugJniLibFolders
 > Task :app:processDebugResources
 > Task :app:mergeExtDexDebug
 
@@ -135,9 +135,9 @@ Note: Recompile with -Xlint:deprecation for details.
 Wrote HTML report to file:///home/runner/work/Claude-site-wrapper/Claude-site-wrapper/app/build/reports/lint-results-debug.html
 
 > Task :app:lintDebug
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_2-1796772536649.json
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_2-1796773067893.json
 [Incubating] Problems report is available at: file:///home/runner/work/Claude-site-wrapper/Claude-site-wrapper/build/reports/problems/problems-report.html
 
-BUILD SUCCESSFUL in 1m 37s
+BUILD SUCCESSFUL in 1m 26s
 44 actionable tasks: 43 executed, 1 from cache
 ```
