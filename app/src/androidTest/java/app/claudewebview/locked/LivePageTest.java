@@ -5,6 +5,7 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
 import android.graphics.Bitmap;
+import android.os.Looper;
 import android.webkit.ValueCallback;
 import android.webkit.WebView;
 
@@ -93,7 +94,12 @@ public class LivePageTest {
         return url.get();
     }
 
+    /** Draw the WebView into a PNG. Safe from the main thread and from the test thread. */
     private static void saveScreenshot(final WebView webView, final String name) {
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            drawToFile(webView, name);
+            return;
+        }
         InstrumentationRegistry.getInstrumentation().runOnMainSync(new Runnable() {
             @Override
             public void run() {
