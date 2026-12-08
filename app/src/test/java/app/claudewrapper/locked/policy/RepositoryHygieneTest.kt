@@ -60,7 +60,8 @@ class RepositoryHygieneTest {
         assertEquals("4f2135b741f272acc88c168a52202a0a63fceee0cd61ee753da79694cd2b1e4b", distSha)
         assertTrue("gradle-9.9.3-bin.zip" in props)
 
-        val recorded = File(root, "gradle/wrapper/gradle-wrapper.jar.sha256").readText().trim()
+        val recorded = File(root, "gradle/wrapper/gradle-wrapper.jar.sha256")
+            .readText().trim().split(Regex("\\s+")).first()
         val digest = MessageDigest.getInstance("SHA-256")
             .digest(File(root, "gradle/wrapper/gradle-wrapper.jar").readBytes())
             .joinToString("") { "%02x".format(it) }
