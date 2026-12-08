@@ -104,12 +104,24 @@ function recordCookies(cookies, flow) {
   }
 }
 
+function safeFrameUrl(req) {
+  try { return req.frame()?.url() || null; } catch { return null; }
+}
+
 function attachObservers(context, flowName, bag) {
   context.on('request', (req) => {
+    try {
+      observeRequest(req);
+    } catch (e) {
+      bag.failedRequests.push({ url: describeUrl(req.url()), resourceType: 'request-observer', failure: String(e.message || e).slice(0, 160) });
+    }
+  });
+
+  function observeRequest(req) {
     const headers = req.headers();
     const isEventStream = (headers.accept || '').includes('text/event-stream');
     const resourceType = isEventStream ? 'eventsource' : req.resourceType();
-    const frameUrl = req.frame()?.url();
+    const frameUrl = safeFrameUrl(req);
     const redirectFrom = req.redirectedFrom();
     if (redirectFrom) {
       const chain = [];
@@ -152,7 +164,7 @@ function attachObservers(context, flowName, bag) {
         bundleUrls.set(req.url().split('#')[0], flowName);
       }
     }
-  });
+  }
 
   context.on('response', (resp) => {
     // EventEmitter does not await async listeners: guard everything so a rejected promise can never
@@ -240,7 +252,13 @@ function attachObservers(context, flowName, bag) {
     noteHost(sw.url(), flowName, { resourceType: 'serviceworker', role: 'serviceworker' });
   });
 
-  context.on('page', async (page) => {
+  context.on('page', (page) => {
+    if (bag.mainPage && page === bag.mainPage) return;
+    if (!bag.mainPage) {
+      // The first page created by runFlow is the main page, not a popup.
+      bag.mainPage = page;
+      return;
+    }
     bag.popups.push({ openedAt: new Date().toISOString(), initialUrl: sanitizeUrl(page.url()), navigations: [] });
     noteHost(page.url(), flowName, { role: 'popup' });
     page.on('framenavigated', (frame) => {
@@ -383,6 +401,7 @@ async function runFlow(browser, { name, url = 'https://claude.ai/', ua = CHROME_
   let page = null;
   try {
     page = await context.newPage();
+    bag.mainPage = page;
     page.setDefaultTimeout(15000);
     page.on('worker', (w) => {
       bag.workers.push(sanitizeUrl(w.url()));
