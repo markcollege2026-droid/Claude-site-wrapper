@@ -22,9 +22,11 @@ happen while the key stays in the repository):
 | --- | --- |
 | `dist/claude-webview-1.0.0-release.apk` | release build: not debuggable, no console-logging branch |
 | `dist/claude-webview-1.0.0-debug.apk` | debug build: `android:debuggable=true`, `BuildConfig.DEBUG` logging |
+| `dist/offline/*.apk` | the same two builds produced by the offline toolchain (`scripts/build-apks.sh`) |
 
-Rebuild either of them offline with `scripts/build-apks.sh` (see [docs/BUILD.md](docs/BUILD.md)),
-or through the normal Gradle/CI path below.
+The `dist/` APKs are the **Gradle CI builds** (built by `.github/workflows/android.yml`,
+mirrored to the `ci-apks` branch, SHA-256 release `1bfd61a5…`, debug `3b4b132a…`).
+Rebuild offline with `scripts/build-apks.sh` (see [docs/BUILD.md](docs/BUILD.md)).
 
 ## What the app guarantees
 
