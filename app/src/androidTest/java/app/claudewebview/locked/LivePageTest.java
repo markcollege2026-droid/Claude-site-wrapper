@@ -5,12 +5,12 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
 import android.graphics.Bitmap;
-import android.os.Environment;
 import android.webkit.ValueCallback;
 import android.webkit.WebView;
 
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.platform.app.InstrumentationRegistry;
 
 import org.junit.Assume;
 import org.junit.Test;
@@ -21,9 +21,11 @@ import java.io.FileOutputStream;
 import java.io.OutputStream;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.Locale;
 import java.util.concurrent.atomic.AtomicReference;
 
 import app.claudewebview.locked.policy.ClaudeAllowlist;
+import app.claudewebview.locked.policy.PolicyMetrics;
 import app.claudewebview.locked.web.PageFixesAccess;
 
 /**
@@ -40,14 +42,33 @@ public class LivePageTest {
 
     private static final String SHOT_DIR = "screenshots";
 
-    private static String evaluate(WebView webView, String script, long timeoutMs) {
+    /**
+     * Evaluate a script in the page and wait for the answer.
+     *
+     * <p>{@code evaluateJavascript} must be called on the WebView's own thread (the main thread) while
+     * the test runs on the instrumentation thread, so the call is posted and only the wait happens
+     * here. The initial wait is handled with a retry so a WebView that is briefly busy (a navigation in
+     * flight) does not read as a null result.</p>
+     */
+    private static String evaluate(final WebView webView, final String script, long timeoutMs) {
         final CountDownLatch latch = new CountDownLatch(1);
         final AtomicReference<String> result = new AtomicReference<String>(null);
-        webView.evaluateJavascript(script, new ValueCallback<String>() {
+        final AtomicReference<RuntimeException> thrown = new AtomicReference<RuntimeException>(null);
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(new Runnable() {
             @Override
-            public void onReceiveValue(String value) {
-                result.set(value);
-                latch.countDown();
+            public void run() {
+                try {
+                    webView.evaluateJavascript(script, new ValueCallback<String>() {
+                        @Override
+                        public void onReceiveValue(String value) {
+                            result.set(value);
+                            latch.countDown();
+                        }
+                    });
+                } catch (RuntimeException e) {
+                    thrown.set(e);
+                    latch.countDown();
+                }
             }
         });
         try {
@@ -55,17 +76,40 @@ public class LivePageTest {
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         }
+        if (thrown.get() != null) {
+            throw thrown.get();
+        }
         return result.get();
     }
 
-    private static void saveScreenshot(WebView webView, String name) {
+    private static String currentUrl(WebView webView) {
+        final AtomicReference<String> url = new AtomicReference<String>(null);
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(new Runnable() {
+            @Override
+            public void run() {
+                url.set(webView.getUrl());
+            }
+        });
+        return url.get();
+    }
+
+    private static void saveScreenshot(final WebView webView, final String name) {
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(new Runnable() {
+            @Override
+            public void run() {
+                drawToFile(webView, name);
+            }
+        });
+    }
+
+    private static void drawToFile(WebView webView, String name) {
         try {
             Bitmap bitmap = Bitmap.createBitmap(
                     Math.max(1, webView.getWidth()), Math.max(1, webView.getHeight()),
                     Bitmap.Config.ARGB_8888);
             webView.draw(new android.graphics.Canvas(bitmap));
-            File dir = new File(Environment.getExternalStorageDirectory(),
-                    "Android/data/" + "app.claudewebview.locked" + "/files/" + SHOT_DIR);
+            File base = webView.getContext().getExternalFilesDir(null);
+            File dir = new File(base == null ? new File("/data/local/tmp") : base, SHOT_DIR);
             if (!dir.exists() && !dir.mkdirs()) {
                 return;
             }
@@ -143,28 +187,51 @@ public class LivePageTest {
     @Test
     public void nonAllowListedUrlDoesNotLoad() throws Exception {
         try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(MainActivity.class)) {
-            final AtomicReference<String> before = new AtomicReference<String>();
-            scenario.onActivity(activity -> {
-                WebView view = activity.findViewById(R.id.claude_webview);
-                before.set(view == null ? "" : String.valueOf(view.getUrl()));
-            });
-            // A navigation attempt the policy must refuse outright.
+            final AtomicReference<WebView> holder = new AtomicReference<WebView>();
+            scenario.onActivity(activity -> holder.set(activity.findViewById(R.id.claude_webview)));
+            WebView webView = holder.get();
+            assertNotNull(webView);
+
+            // Wait for the start page, so "before" is a real page rather than about:blank.
+            long deadline = System.currentTimeMillis() + 30000;
+            while (System.currentTimeMillis() < deadline) {
+                String url = currentUrl(webView);
+                if (url != null && url.startsWith("https://claude.ai/")) {
+                    break;
+                }
+                Thread.sleep(250);
+            }
+            assertTrue("the start page must be up before the refusal is measured, was "
+                    + currentUrl(webView), String.valueOf(currentUrl(webView)).startsWith("https://claude.ai/"));
+
+            long refusedBefore = PolicyMetrics.get().get(PolicyMetrics.Counter.BLOCKED_NAVIGATIONS);
+
+            // Two ways a hostile page can try to leave the allow-list.
+            // (a) The app's own vetted entry point must refuse it outright.
+            scenario.onActivity(activity -> activity.loadVerifiedDestination(
+                    "https://example.com/", "instrumented-test"));
+            // (b) A raw loadUrl skips shouldOverrideUrlLoading entirely - the request-interception layer
+            // is the only thing standing between the page and the network, so that is what is measured.
             scenario.onActivity(activity -> {
                 WebView view = activity.findViewById(R.id.claude_webview);
                 view.loadUrl("https://example.com/");
             });
-            Thread.sleep(3000);
-            final AtomicReference<String> after = new AtomicReference<String>();
-            scenario.onActivity(activity -> {
-                WebView view = activity.findViewById(R.id.claude_webview);
-                after.set(view == null ? "" : String.valueOf(view.getUrl()));
-            });
-            assertFalse("a non-allow-listed URL must never become the visible page, was "
-                            + after.get(),
-                    after.get().startsWith("https://example.com"));
-            // The page that was there before must still be there (or the start page after recovery).
-            assertTrue("the WebView must still be on an allow-listed page",
-                    after.get().startsWith("https://claude.ai") || after.get().isEmpty());
+            Thread.sleep(6000);
+
+            // The document that ends up rendered must not be example.com's. The interception layer
+            // answers a refused navigation with an empty 403, so the page's own text never appears.
+            String visible = evaluate(webView,
+                    "(function(){try{return String(document.title)+'\\u0001'+"
+                            + "String(document.body?document.body.innerText:'').slice(0,300);}"
+                            + "catch(e){return 'unreadable';}})()", 8000);
+            String body = visible == null ? "" : visible.toLowerCase(Locale.US);
+            assertFalse("example.com's content must never be rendered, page said: " + visible,
+                    body.contains("example domain") || body.contains("illustrative examples"));
+            assertTrue("a refused navigation must be counted (was " + refusedBefore + ", now "
+                            + PolicyMetrics.get().get(PolicyMetrics.Counter.BLOCKED_NAVIGATIONS) + ")",
+                    PolicyMetrics.get().get(PolicyMetrics.Counter.BLOCKED_NAVIGATIONS) > refusedBefore);
+            scenario.onActivity(activity -> saveScreenshot(
+                    activity.findViewById(R.id.claude_webview), "refused-example-com.png"));
         }
     }
 

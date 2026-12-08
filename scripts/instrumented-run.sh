@@ -50,11 +50,15 @@ adb logcat -d -s ClaudeWebViewLocked:* > /tmp/logcat-wrapper.txt || true
 echo "--- wrapper logcat ---"
 head -200 /tmp/logcat-wrapper.txt || true
 
-# Pull anything the tests wrote to the app's own external files directory.
-adb shell run-as app.claudewebview.locked ls /sdcard/Android/data/app.claudewebview.locked/files/screenshots 2>/dev/null | while read -r name; do
-  adb shell run-as app.claudewebview.locked cat \
-    "/sdcard/Android/data/app.claudewebview.locked/files/screenshots/$name" > "$SHOT_DIR/$name" 2>/dev/null || true
-done
+# Pull anything the tests wrote to the app's own external files directory. `adb pull` works there
+# without run-as; the debug build is also debuggable, so run-as is a fallback.
+PKG_DIR="/sdcard/Android/data/app.claudewebview.locked/files/screenshots"
+adb pull "$PKG_DIR" "$SHOT_DIR" >/dev/null 2>&1 || true
+if [ -z "$(ls -A "$SHOT_DIR" 2>/dev/null)" ]; then
+  for name in $(adb shell run-as app.claudewebview.locked ls "$PKG_DIR" 2>/dev/null | tr -d '\r'); do
+    adb exec-out run-as app.claudewebview.locked cat "$PKG_DIR/$name" > "$SHOT_DIR/$name" 2>/dev/null || true
+  done
+fi
 
 ls -la "$SHOT_DIR" || true
 exit "$STATUS"
