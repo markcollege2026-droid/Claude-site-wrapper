@@ -450,7 +450,7 @@ jobs:
           python3 - <<'PY'
           import glob, shutil, os, xml.etree.ElementTree as ET
           os.makedirs('docs/ci', exist_ok=True)
-          rows, total, failures = [], 0, 0
+          rows, total, failures, details = [], 0, 0, []
           for path in sorted(glob.glob('app/build/outputs/androidTest-results/**/*.xml', recursive=True)):
               try:
                   root = ET.parse(path).getroot()
@@ -466,6 +466,9 @@ jobs:
                       failures += 1
                       msg = ((problem.get('message') or '') + '\n' + (problem.text or ''))[:1500]
                       print(f"::error title={case.get('name','?')}::{msg}")
+                      # Check-run annotations are not reliably readable downstream, so the failure text
+                      # is also committed. This is the only durable channel available.
+                      details.append(f"### `{case.get('name','?')}`\n\n```\n{msg}\n```\n")
                   rows.append(f"| `{case.get('classname','?').split('.')[-1]}` | `{case.get('name','?')}` | {verdict} |")
           with open('docs/ci/instrumented-tests.md', 'w') as fh:
               fh.write('# Instrumented (emulator) test report\n\n')
@@ -474,6 +477,8 @@ jobs:
                        f'{os.environ.get("GITHUB_RUN_ID","")}).\n\n')
               fh.write(f'**{total} test cases, {failures} failed.**\n\n')
               fh.write('| class | test | result |\n| --- | --- | --- |\n' + '\n'.join(rows) + '\n')
+              if details:
+                  fh.write('\n## Failures\n\n' + '\n'.join(details))
               fh.write('\n## Screenshots\n\n')
               for shot in sorted(glob.glob('app/build/outputs/screenshots/*.png')):
                   name = os.path.basename(shot)
