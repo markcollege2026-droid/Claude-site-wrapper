@@ -1,0 +1,29 @@
+# Build output
+.gradle/
+build/
+*.apk
+*.aab
+*.aar
+local.properties
+
+# IDE
+.idea/
+*.iml
+*.iws
+*.ipr
+.DS_Store
+captures/
+
+# Test / emulator output (uploaded as CI artifacts, never committed)
+*.hprof
+test-results/
+screenshots/
+
+# Downloaded claude.ai evidence is committed under docs/evidence, but the raw, unscrubbed
+# browser profile and HAR dumps never are.
+*.har
+playwright-report/
+test-results/
+
+# NOTE: gradle/wrapper/gradle-wrapper.jar is committed on purpose - it is required to build.
+# NOTE: no keystore is committed, ever. Release signing comes from CI secrets.
