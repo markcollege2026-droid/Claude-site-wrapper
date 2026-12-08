@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   sanitizeUrl, sanitizeHar, parseSetCookie, sanitizeHeader, parseCsp, extractFromBundle, redactTextSecrets,
+  deepRedactStrings,
 } from './sanitize.mjs';
 
 test('sanitizeUrl strips userinfo, fragments, UUIDs, and redacts sensitive query values', () => {
@@ -123,4 +124,17 @@ test('bundle extractor finds origins, API routes and provider signals without th
   assert.ok(out.providerSignals.includes('google-oauth'));
   assert.ok(out.providerSignals.includes('cloudflare-turnstile'));
   assert.ok(out.providerSignals.includes('stripe'));
+});
+
+test('deepRedactStrings survives cyclic graphs and refuses to walk class instances', () => {
+  class FakePage { constructor() { this.self = this; this.secret = 'sk-ant-api03-shouldnotwalk'; } }
+  const cyclic = { name: 'flow', url: 'https://claude.ai/cb?code=TOPSECRET' };
+  cyclic.me = cyclic;
+  cyclic.page = new FakePage();
+  const out = deepRedactStrings(cyclic);
+  const s = JSON.stringify(out);
+  assert.ok(!s.includes('TOPSECRET'));
+  assert.ok(!s.includes('shouldnotwalk'));
+  assert.equal(out.me, '[circular omitted]');
+  assert.equal(out.page, '[non-plain object omitted]');
 });

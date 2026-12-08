@@ -249,18 +249,31 @@ export function sanitizeHar(har) {
   return deepRedactStrings(clean);
 }
 
-/** Walk string values (never serialized JSON text) so escaping can never be corrupted by regex edits. */
-export function deepRedactStrings(value) {
+/**
+ * Walk string values (never serialized JSON text) so escaping can never be corrupted by regex edits.
+ * Cycle-safe, depth-bounded, and restricted to plain objects/arrays so live library handles (e.g. a
+ * Playwright Page) are never traversed.
+ */
+export function deepRedactStrings(value, seen = new WeakSet(), depth = 0) {
   if (typeof value === 'string') return redactTextSecrets(value);
-  if (Array.isArray(value)) return value.map(deepRedactStrings);
-  if (value && typeof value === 'object') {
-    const out = {};
-    for (const [k, v] of Object.entries(value)) {
-      if (v !== undefined) out[k] = deepRedactStrings(v);
-    }
+  if (value === null || typeof value !== 'object') return value;
+  if (depth > 40) return '[max-depth]';
+  if (seen.has(value)) return '[circular omitted]';
+  if (Array.isArray(value)) {
+    seen.add(value);
+    const out = value.map((v) => deepRedactStrings(v, seen, depth + 1));
+    seen.delete(value);
     return out;
   }
-  return value;
+  const proto = Object.getPrototypeOf(value);
+  if (proto !== Object.prototype && proto !== null) return '[non-plain object omitted]';
+  seen.add(value);
+  const out = {};
+  for (const [k, v] of Object.entries(value)) {
+    if (v !== undefined) out[k] = deepRedactStrings(v, seen, depth + 1);
+  }
+  seen.delete(value);
+  return out;
 }
 
 export function parseCsp(headerValue) {

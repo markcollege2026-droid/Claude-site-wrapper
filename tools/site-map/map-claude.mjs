@@ -443,6 +443,7 @@ async function runFlow(browser, { name, url = 'https://claude.ai/', ua = CHROME_
       record.harError = String(e.message || e);
     }
     delete bag.responseByRequest;
+    delete bag.mainPage;
     const extraPages = bag.extraPages.length;
     bag.extraPages = undefined;
     record.network = {
