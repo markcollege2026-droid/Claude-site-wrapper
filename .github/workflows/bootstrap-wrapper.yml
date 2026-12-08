@@ -13,6 +13,13 @@ on:
       gradle_version:
         description: 'Gradle distribution version to generate the wrapper for'
         default: '8.11.1'
+  # `workflow_dispatch` only works once a workflow exists on the default branch, so this branch
+  # cannot be dispatched by hand. Touching this file is the push-triggered equivalent.
+  push:
+    branches:
+      - 'arena/**'
+    paths:
+      - '.github/workflows/bootstrap-wrapper.yml'
 
 permissions:
   contents: read
@@ -35,7 +42,7 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: ${{ inputs.gradle_version }}
+          gradle-version: ${{ inputs.gradle_version || '8.11.1' }}
 
       - name: Generate the wrapper
         run: |
@@ -45,7 +52,7 @@ jobs:
           rm -rf /tmp/wrapper-gen && mkdir -p /tmp/wrapper-gen
           cd /tmp/wrapper-gen
           printf 'rootProject.name = "wrapper-gen"\n' > settings.gradle
-          gradle --no-daemon wrapper --gradle-version "${{ inputs.gradle_version }}" --distribution-type bin
+          gradle --no-daemon wrapper --gradle-version "${{ inputs.gradle_version || '8.11.1' }}" --distribution-type bin
           echo "--- generated ---"
           find . -path ./build -prune -o -type f -print | sort
 
