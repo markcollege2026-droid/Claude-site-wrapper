@@ -10,6 +10,37 @@ SHOT_DIR="app/build/outputs/screenshots"
 mkdir -p "$SHOT_DIR"
 adb logcat -c || true
 
+# Compile first, separately, so that a compile error is visible as a file we can read back: workflow
+# logs and artifacts are not retrievable from the environment this project is developed in, but a file
+# committed to the branch is. Without this split, a typo in a test shows up as nothing but
+# "cannot find symbol" in a check-run annotation.
+set +e
+./gradlew --no-daemon :app:compileDebugAndroidTestJavaWithJavac --stacktrace \
+  > /tmp/instrumented-compile.log 2>&1
+COMPILE=${?}
+set -e
+mkdir -p docs/ci
+{
+  echo "# Instrumented compile log"
+  echo
+  echo "Generated $(date -u +%Y-%m-%dT%H:%MZ). \`compileDebugAndroidTestJavaWithJavac\` exit status: ${COMPILE}."
+  echo
+  echo '```'
+  grep -E "error:|warning: \[|^e: |cannot find symbol|symbol:|location:|BUILD (SUCCESSFUL|FAILED)" \
+    /tmp/instrumented-compile.log | head -200 || true
+  echo '```'
+  echo
+  echo "## Tail"
+  echo
+  echo '```'
+  tail -60 /tmp/instrumented-compile.log || true
+  echo '```'
+} > docs/ci/instrumented-compile.md
+if [ "$COMPILE" -ne 0 ]; then
+  echo "androidTest compilation failed; see docs/ci/instrumented-compile.md"
+  exit "$COMPILE"
+fi
+
 set +e
 ./gradlew --no-daemon :app:connectedDebugAndroidTest --stacktrace 2>&1 | tee /tmp/instrumented.log
 STATUS=${PIPESTATUS[0]}

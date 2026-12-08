@@ -419,6 +419,26 @@ jobs:
           emulator-options: -no-window -no-snapshot -noaudio -no-boot-anim -gpu swiftshader_indirect
           script: bash scripts/instrumented-run.sh
 
+      # The emulator step's own log is unreadable from a check-run, so the compile outcome is committed
+      # by the script itself (docs/ci/instrumented-compile.md) and pushed here even when the suite fails.
+      - name: Commit the androidTest compile log when the suite does not run
+        if: always()
+        shell: bash
+        run: |
+          set -uo pipefail
+          [ -f docs/ci/instrumented-compile.md ] || { echo "::notice::no compile log"; exit 0; }
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f docs/ci/instrumented-compile.md
+          git diff --cached --quiet && { echo "::notice::compile log unchanged"; exit 0; }
+          git commit -m "CI: androidTest compile log $(date -u +%Y-%m-%dT%H:%MZ) [skip ci]" || true
+          for attempt in 1 2 3; do
+            if git push origin "HEAD:${GITHUB_REF_NAME}"; then exit 0; fi
+            sleep 5
+            git pull --rebase --autostash origin "${GITHUB_REF_NAME}" || true
+          done
+          echo "::warning title=push failed::could not commit the compile log"
+
       - name: Publish instrumented results
         if: always()
         shell: bash
@@ -465,7 +485,7 @@ jobs:
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -f docs/ci/instrumented-tests.md docs/ci/*.png 2>/dev/null || git add -f docs/ci
+          git add -f docs/ci/instrumented-tests.md docs/ci/instrumented-compile.md docs/ci/*.png 2>/dev/null || git add -f docs/ci
           if git diff --cached --quiet; then
             echo "::notice title=no change::instrumented report unchanged"; exit 0
           fi
