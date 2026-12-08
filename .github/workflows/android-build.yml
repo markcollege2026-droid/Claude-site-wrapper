@@ -51,8 +51,10 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
 
-      - name: Set up Android SDK 36
+      - name: Set up Android SDK command-line tools
         uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+
+      - name: Ensure platform android-36 & build-tools 36.0.0
         env:
           COMPILE_SDK: ${{ env.COMPILE_SDK }}
           BUILD_TOOLS: ${{ env.BUILD_TOOLS }}
