@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+      Stable ids so the instrumented tests can inspect the real view hierarchy. They are only used by
+      code, never inflated from a layout, so a rename is a compile error rather than a silent test skip.
+    -->
+    <item name="claude_webview" type="id" />
+    <item name="pull_to_refresh" type="id" />
+    <item name="status_overlay" type="id" />
+    <item name="overlay_reload" type="id" />
+    <item name="overlay_copy" type="id" />
+    <item name="overlay_dismiss" type="id" />
+    <item name="fullscreen_container" type="id" />
+    <item name="auth_window" type="id" />
+    <item name="auth_window_card" type="id" />
+    <item name="auth_window_content" type="id" />
+    <item name="auth_window_close" type="id" />
+</resources>
