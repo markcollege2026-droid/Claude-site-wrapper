@@ -22,8 +22,8 @@ of claude.ai (`docs/claude-dependency-map.md` / `.json`, evidence in `docs/evide
 
 | Claim | Evidence |
 | --- | --- |
-| The JVM suite passes: **70 cases, 0 failed** | run [48162204573](https://github.com/markcollege2026-droid/Claude-site-wrapper/actions/runs/48162204573) · report `docs/ci/unit-tests.md` |
-| The APK builds from a clean checkout, with `lintDebug` | run [48162204573](https://github.com/markcollege2026-droid/Claude-site-wrapper/actions/runs/48162204573) · `docs/ci/android-build.md` |
+| The JVM suite passes: **70 cases, 0 failed** | run [48181995997](https://github.com/markcollege2026-droid/Claude-site-wrapper/actions/runs/48181995997) · report `docs/ci/unit-tests.md` |
+| The APK builds from a clean checkout, with `lintDebug` | same run · `docs/ci/android-build.md` |
 | The APK declares **only** `INTERNET` + `ACCESS_NETWORK_STATE`, one launcher activity, package `app.claudewebview.locked`, targetSdk 35 | same run — `aapt2 badging` assertions in the workflow, output committed verbatim |
 | The committed Gradle wrapper jar is the genuine 8.11.1 distribution (`2db75c40…8046`) | wrapper-verification step, every run |
 | claude.ai serves a Cloudflare managed challenge (403, "Just a moment…") to both a desktop and an Android-WebView UA, and requests exactly `challenges.cloudflare.com`, `brunhild.challenges.cloudflare.com` and its own `/cdn-cgi/challenge-platform/` path | run [48157956051](https://github.com/markcollege2026-droid/Claude-site-wrapper/actions/runs/48157956051) · `docs/evidence/claude-map/summary.md` |
@@ -32,7 +32,7 @@ of claude.ai (`docs/claude-dependency-map.md` / `.json`, evidence in `docs/evide
 | No `addJavascriptInterface`, no `setDatabaseEnabled(true)`, exactly one visible `new WebView(`, `super.startActivity` used only by the token holder, no committed keystore or store password | `SourceInvariantsTest`, `ManifestPolicyTest`, same run |
 | `network_security_config.xml` and the Java allow-list name the same hosts, in both directions | `ManifestPolicyTest.networkSecurityConfigDocumentsTheSameHostsAsThePolicy` (this test caught two real drifts) |
 | The injected scripts never click, submit or focus anything | `PageFixesTest` |
-| **The app runs on a real emulator, and the protocol guard installs on a real Chromium**: `EgressGuard` reaches `READY` with a live loopback proxy port, and the WebView's settings are the hardened ones (JS on, file access off, no `; wv` in the UA, multiple windows on, no unattended pop-ups) | run [48174209824](https://github.com/markcollege2026-droid/Claude-site-wrapper/actions/runs/48174209824) job 3 — **7/7 cases pass**, `docs/ci/instrumented-tests.md` |
+| **The app runs on a real emulator, and the protocol guard installs on a real Chromium**: `EgressGuard` reaches `READY` with a live loopback proxy port, and the WebView's settings are the hardened ones (JS on, file access off, no `; wv` in the UA, multiple windows on, no unattended pop-ups) | run [48181995997](https://github.com/markcollege2026-droid/Claude-site-wrapper/actions/runs/48181995997) job 3 — **7/7 cases pass**, `docs/ci/instrumented-tests.md` |
 | **claude.ai's page is actually rendered by this app on the emulator**: the main frame reaches `https://claude.ai/`, stays allow-listed, and the injected layout script runs there without throwing | same run — `LivePageTest.claudeAiLoadsInAppAndStaysOnAnAllowListedOrigin`, `longChatScrollingWorks` |
 | **A refused URL never renders its content on device**: `https://example.com/` is refused both through the app's vetted entry point and through a raw `loadUrl`; the page's text never appears and the refusal is counted | same run — `LivePageTest.nonAllowListedUrlDoesNotLoad` |
 | The instrumented compile and device run are separately reported, so a red emulator names its own cause | `docs/ci/instrumented-compile.md` |
@@ -81,6 +81,11 @@ workers allowed on allow-listed origins, and a proxy layer that fails closed on 
    explanation rather than a silently one-layer app. Judgement call, documented.
 5. **Tests can be weakened.** `abortOnError=false` and source-grep tests are only as strong as review;
    the APK badging assertions in CI are independent of the Java tests, which is why they exist.
+6. **A CI flake looks exactly like a regression** — the `pull_request` run of commit `4313421` failed the
+   JVM job with "0 test cases" while the `push` run of the same commit, and both runs of the commits on
+   either side, passed. The workflow now retries once on a dependency-store error *and* commits the
+   suite's own log (`docs/ci/unit-test-run.md`) whenever results are missing, so the next occurrence
+   says which it was instead of leaving a bare red X.
 
 ## 6. Open questions for the owner
 

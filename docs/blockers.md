@@ -41,11 +41,14 @@ and that is a product decision, not a build decision.
 ## B3 — The WebView in the emulator is not the WebView on a phone
 
 The instrumented job runs API 34, `pixel_5`, x86_64. That is a real Chromium and a real
-`ProxyController`, so it proves the guards install and that a policy refusal keeps a URL out of the
-WebView. It does **not** prove IME behaviour, pull-to-refresh feel, or how the challenge renders on a
-real device.
+`ProxyController`, so it proves the guards install, that the app renders claude.ai *including its
+Cloudflare challenge* (`docs/evidence/device/cloudflare-challenge-in-app.png`), and that a policy refusal
+keeps a refused document's content out of the WebView. It does **not** prove IME behaviour,
+pull-to-refresh feel, scrolling ergonomics in a real conversation, or that Cloudflare accepts the
+challenge answer from an embedded browser.
 
-**What settles it.** The device matrix in `docs/manual-qa.md`.
+**What settles it.** The device matrix in `docs/manual-qa.md`. The emulator run is the floor, not the
+proof.
 
 ## B4 — `ProxyController` availability
 
