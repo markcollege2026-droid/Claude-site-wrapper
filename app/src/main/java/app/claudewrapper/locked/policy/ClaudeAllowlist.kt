@@ -194,7 +194,7 @@ object ClaudeAllowlist {
             status = EvidenceStatus.PUBLIC_PROBE,
             authWindow = true,
             subresource = true,
-            paths = listOf("/auth", "/.well-known/openid-configuration"),
+            paths = listOf("/auth", "/appleauth/auth", "/.well-known/openid-configuration"),
         ),
     )
 
@@ -373,6 +373,20 @@ object ClaudeAllowlist {
             subresource = true,
             paths = listOf("/turnstile", "/cdn-cgi/challenge-platform"),
         ),
+        webExact(
+            id = "cloudflare-challenge-brunhild-worker",
+            bucket = Bucket.SUBRESOURCES_AND_FRAMES,
+            host = "brunhild.challenges.cloudflare.com",
+            category = "bot challenge (Cloudflare managed challenge)",
+            reason = "Cloudflare managed-challenge interstitial issues same-platform fetches to exact host " +
+                "`brunhild.challenges.cloudflare.com` under `/cdn-cgi/challenge-platform`. Subresource only.",
+            evidence = "Runs 48184540016 / 48185760204 / 48186640399: `brunhild.challenges.cloudflare.com` " +
+                "`/cdn-cgi/challenge-platform/h/b/i/...` [fetch] on login / not-found / email-magic-link; " +
+                "challenge CSP `connect-src https://brunhild.challenges.cloudflare.com`.",
+            status = EvidenceStatus.OBSERVED_REQUEST,
+            subresource = true,
+            paths = listOf("/cdn-cgi/challenge-platform"),
+        ),
 
         // --- Identity subresources (GSI FedCM on main page + Google sign-in popup assets) ---
         webExact(
@@ -467,6 +481,19 @@ object ClaudeAllowlist {
             status = EvidenceStatus.OBSERVED_REQUEST,
             subresource = true,
             paths = listOf("/appleauth"),
+        ),
+        webExact(
+            id = "apple-web-static-wss",
+            bucket = Bucket.SUBRESOURCES_AND_FRAMES,
+            host = "www.apple.com",
+            category = "auth / identity static assets (Apple)",
+            reason = "Apple Account sign-in shell loads Apple web shared-services fonts, header/footer CSS/JS " +
+                "from `www.apple.com/wss/*`. Subresource-only, pinned to `/wss`; broad `*.apple.com` denied.",
+            evidence = "Run 48186640399 `apple-idp-public-shell`: `www.apple.com` [font, script, stylesheet] 200 " +
+                "(`/wss/fonts?families=...`); Apple shell CSP `font-src` / `connect-src` / `img-src https://www.apple.com`.",
+            status = EvidenceStatus.OBSERVED_REQUEST,
+            subresource = true,
+            paths = listOf("/wss"),
         ),
 
         // --- Payments (declared by claude.ai CSP; checkout flow itself is logged-in / unverified) ---
@@ -755,6 +782,9 @@ object ClaudeAllowlist {
         "api-iam.eu.intercom.io" to "Support messenger EU identity/session API (also form-action)",
         "api-iam.au.intercom.io" to "Support messenger AU identity/session API (also form-action)",
         "api-ping.intercom.io" to "Support messenger presence ping",
+        "messenger-apps.intercom.io" to "Support messenger embedded app form target (enforced form-action)",
+        "messenger-apps.eu.intercom.io" to "Support messenger EU embedded app form target (enforced form-action)",
+        "messenger-apps.au.intercom.io" to "Support messenger AU embedded app form target (enforced form-action)",
         "via.intercom.io" to "Support messenger bootstrap endpoint",
         "nexus-websocket-a.intercom.io" to "Support messenger realtime wss/https channel A",
         "nexus-websocket-b.intercom.io" to "Support messenger realtime wss/https channel B",
@@ -770,8 +800,7 @@ object ClaudeAllowlist {
         "downloads.au.intercomcdn.com" to "Support AU media download CDN (media-src)",
     ).map { (host, purpose) ->
         webExact(
-            id = "intercom-" + host.removeSuffix(".intercom.io").removeSuffix(".intercomcdn.com")
-                .removeSuffix(".intercomusercontent.com").replace('.', '-'),
+            id = "intercom-" + host.replace('.', '-'),
             bucket = Bucket.SUBRESOURCES_AND_FRAMES,
             host = host,
             category = "support widget (Intercom, CSP-declared)",
@@ -787,7 +816,7 @@ object ClaudeAllowlist {
         "translate.googleapis.com" to "Google Translate API endpoint",
     ).map { (host, purpose) ->
         webExact(
-            id = "google-api-" + host.substringBefore('.').replace('-', '_'),
+            id = "google-api-" + host.replace('.', '-'),
             bucket = Bucket.SUBRESOURCES_AND_FRAMES,
             host = host,
             category = "integrations / browser services (CSP-declared)",
@@ -827,6 +856,15 @@ object ClaudeAllowlist {
             reason = "Observed `/docs` link on logged-out page.",
             evidence = "Observed outbound link `https://platform.claude.com/docs` and `/` across flows.",
             status = EvidenceStatus.OBSERVED_REQUEST,
+        ),
+        handoff(
+            id = "handoff-claude-code-docs",
+            host = "code.claude.com",
+            category = "first-party Claude Code docs",
+            reason = "Claude Code documentation links shipped in product/marketing chunks.",
+            evidence = "Bundle `c46b01ad...` `https://code.claude.com/docs`.",
+            status = EvidenceStatus.BUNDLE_LITERAL,
+            paths = listOf("/docs"),
         ),
         handoff(
             id = "handoff-claude-academy",
