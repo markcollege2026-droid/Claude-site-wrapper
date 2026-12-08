@@ -38,6 +38,19 @@ UA = (
     "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
 )
 
+MOBILE_UA = (
+    "Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) "
+    "Version/4.0 Chrome/131.0.0.0 Mobile Safari/537.36"
+)
+
+# Markers that tell us the site (or an intermediary) refused the client. Only booleans/matched
+# phrases are recorded - never page text.
+CHALLENGE_MARKERS = [
+    "just a moment", "checking your browser", "verify you are human", "cf-challenge",
+    "turnstile", "captcha", "unsupported browser", "browser is not supported",
+    "enable javascript", "access denied", "attention required",
+]
+
 FLOWS = [
     # name,          url,                                             wait_ms, screenshot?
     ("landing",      "https://claude.ai/",                             6000, True),
@@ -123,6 +136,7 @@ def main() -> int:
         "hosts": {},
         "csp": {},
         "websockets": [],
+        "mobile_flows": [],
         "notes": [],
     }
     # host -> category/roles accumulator
@@ -262,6 +276,29 @@ def main() -> int:
                 flow_rec["errors"].append(str(exc)[:500])
                 note(f"flow {name} failed: {str(exc)[:200]}")
 
+            # Signals: did the server serve us the app shell, or a challenge / bot wall?
+            try:
+                body_text = (page.inner_text("body") or "")[:20000].lower()
+                flow_rec["signals"] = {
+                    "title": flow_rec["title"],
+                    "challenge_markers": [m for m in CHALLENGE_MARKERS if m in body_text],
+                    "body_chars": len(body_text),
+                    "has_password_field": page.locator("input[type=password]").count() > 0,
+                    "has_email_field": page.locator("input[type=email]").count() > 0,
+                }
+                # Visible interactive elements hint at which sign-in providers are offered.
+                try:
+                    flow_rec["actions"] = page.eval_on_selector_all(
+                        "button, a[role=button], a[href]",
+                        "els => els.slice(0, 400).map(e => ({"
+                        "  t: (e.innerText || e.getAttribute('aria-label') || '').trim().slice(0, 80),"
+                        "  h: (e.getAttribute('href') || '').slice(0, 200)"
+                        "})).filter(x => x.t || x.h)")[:120]
+                except Exception:
+                    pass
+            except Exception as exc:
+                flow_rec["signals"] = {"error": str(exc)[:200]}
+
             # Screenshot + HTML for evidence.
             if shot:
                 try:
@@ -289,6 +326,66 @@ def main() -> int:
             summary["flows"].append(flow_rec)
             ctx.close()
             print(f"[flow] {name}: status={flow_rec['status']} hosts_so_far={len(hosts)}")
+
+        # ---- Pass 2: the same pages with an Android-WebView-like user agent and viewport --------
+        # This is what the app will actually look like to claude.ai (the wrapper presents the
+        # platform Chrome build, not "wv"). It answers "does the site serve the real app or a
+        # downgraded/challenge page to an embedded browser?"
+        for name, url, wait_ms in [
+            ("mobile_landing", "https://claude.ai/", 7000),
+            ("mobile_login", "https://claude.ai/login", 7000),
+            ("mobile_new_chat", "https://claude.ai/new", 7000),
+        ]:
+            mctx = browser.new_context(
+                user_agent=MOBILE_UA,
+                viewport={"width": 412, "height": 915},
+                device_scale_factor=2.6,
+                is_mobile=True,
+                has_touch=True,
+                locale="en-US",
+            )
+            mpage = mctx.new_page()
+            rec = {"name": name, "url": url, "status": None, "title": None,
+                   "signals": {}, "errors": [], "frames": []}
+
+            def mreq(r, flow=name):
+                try:
+                    record(r.url, flow, "request", resource_type=r.resource_type)
+                except Exception:
+                    pass
+
+            def mresp(r, flow=name):
+                try:
+                    record(r.url, flow, "response", status=r.status,
+                           resource_type=r.request.resource_type)
+                except Exception:
+                    pass
+
+            mpage.on("request", mreq)
+            mpage.on("response", mresp)
+            try:
+                resp = mpage.goto(url, wait_until="domcontentloaded", timeout=45000)
+                if resp is not None:
+                    rec["status"] = resp.status
+                mpage.wait_for_timeout(wait_ms)
+                rec["title"] = mpage.title()[:160]
+                body_text = (mpage.inner_text("body") or "")[:20000].lower()
+                rec["signals"] = {
+                    "challenge_markers": [m for m in CHALLENGE_MARKERS if m in body_text],
+                    "body_chars": len(body_text),
+                    "has_password_field": mpage.locator("input[type=password]").count() > 0,
+                }
+                rec["frames"] = sorted({strip_query(f.url) for f in mpage.frames if f.url})
+                mpage.screenshot(path=os.path.join(SHOTS, f"{name}.png"))
+                doc = re.sub(r"<script[^>]*>.*?</script>", "<script>/* scrubbed */</script>",
+                             mpage.content(), flags=re.S | re.I)
+                with open(os.path.join(HTML, f"{name}.html"), "w", encoding="utf-8") as fh:
+                    fh.write(doc[:400000])
+            except Exception as exc:
+                rec["errors"].append(str(exc)[:300])
+            summary["mobile_flows"].append(rec)
+            mctx.close()
+            print(f"[mobile] {name}: status={rec['status']} markers={rec['signals'].get('challenge_markers')}")
 
         # Extract origins referenced by the JS bundles the landing page loaded.
         try:
@@ -371,6 +468,15 @@ def write_markdown(summary: dict) -> None:
             f"| {f['name']} | {f['url']} | {f['status']} | {f['final_url']} | "
             f"{(f.get('title') or '')[:60]} | {notes} |")
 
+    lines.append("\n## Interactive elements per flow (sign-in providers, links)\n")
+    for f in summary["flows"]:
+        acts = f.get("actions") or []
+        if not acts:
+            continue
+        lines.append(f"\n### {f['name']}\n")
+        for a in acts[:40]:
+            lines.append(f"- `{a.get('t','')}` -> `{a.get('h','')}`")
+
     lines.append("\n## Observed hosts\n")
     lines.append("| host | roles (request/response/iframe/navigation) | statuses | sample paths |")
     lines.append("| --- | --- | --- | --- |")
@@ -378,6 +484,17 @@ def write_markdown(summary: dict) -> None:
         lines.append(
             f"| `{h}` | {', '.join(e['roles'])} | {', '.join(str(s) for s in e['statuses'][:4])} "
             f"| {', '.join('`' + p.split('://',1)[-1] + '`' for p in e['sample_paths'][:4])} |")
+
+    if summary.get("mobile_flows"):
+        lines.append("\n## Android-WebView-like user agent pass\n")
+        lines.append("| flow | status | title | challenge markers | password field | frames |")
+        lines.append("| --- | --- | --- | --- | --- | --- |")
+        for f in summary["mobile_flows"]:
+            sig = f.get("signals") or {}
+            lines.append(
+                f"| {f['name']} | {f['status']} | {(f.get('title') or '')[:50]} | "
+                f"{sig.get('challenge_markers')} | {sig.get('has_password_field')} | "
+                f"{len(f.get('frames') or [])} |")
 
     if summary.get("csp"):
         lines.append("\n## Security headers observed on documents\n")

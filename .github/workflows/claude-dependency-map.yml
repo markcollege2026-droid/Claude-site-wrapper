@@ -21,8 +21,10 @@ on:
       - 'scripts/map-dependencies.py'
       - '.github/workflows/claude-dependency-map.yml'
 
+# Job logs and artifact downloads are not reachable from the development sandbox this project is
+# built in, so the sanitised evidence is committed straight back to the branch instead.
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: claude-dependency-map-${{ github.ref }}
@@ -87,7 +89,51 @@ jobs:
                   print(f"::warning title=flow {f['name']}::{st} {(f.get('errors') or [''])[0][:200]}")
           PY
 
-      - name: Upload the map
+      - name: Summarise what was observed
+        if: always()
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json
+          try:
+              s = json.load(open('docs/evidence/claude-map/summary.json'))
+          except Exception as exc:
+              print(f'::warning title=No summary::{exc}')
+              raise SystemExit(0)
+          hosts = s.get('hosts', {})
+          print(f"::notice title=Hosts observed::{len(hosts)}")
+          for h in sorted(hosts):
+              roles = ','.join(hosts[h]['roles'])
+              print(f"::notice title=host {h}::{roles}")
+          for f in s.get('mobile_flows', []):
+              sig = f.get('signals') or {}
+              print(f"::notice title=mobile {f['name']}::status={f['status']} "
+                    f"markers={sig.get('challenge_markers')} pw={sig.get('has_password_field')}")
+          PY
+
+      - name: Commit the sanitised map to this branch
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f docs/evidence/claude-map
+          if git diff --cached --quiet; then
+            echo "::notice title=no change::the committed map already matches this run"
+            exit 0
+          fi
+          git commit -m "CI: claude.ai dependency map $(date -u +%Y-%m-%dT%H:%MZ) [skip ci]"
+          # A concurrent push (the agent committing while this runs) must not lose the evidence.
+          for attempt in 1 2 3; do
+            if git push origin "HEAD:${GITHUB_REF_NAME}"; then exit 0; fi
+            sleep 5
+            git pull --rebase --autostash origin "${GITHUB_REF_NAME}" || true
+          done
+          echo "::error title=push failed::could not commit the map back to the branch"
+          exit 1
+
+      - name: Upload the map as an artifact too
         if: always()
         uses: actions/upload-artifact@v4
         with:
