@@ -36,8 +36,8 @@ therefore the weakest.
 
 **Here:** `evaluateTunnel` refuses every host that is not in `PolicyConfig` for the `SUBRESOURCE` class,
 port 443 only, no host literally (IP literals refused before this point). Tests:
-`UrlPolicyTest.tunnelRefusesUnknownHosts`, `tunnelOnlyAllowsPort443`, `EgressProxyTest` (a CONNECT to a
-non-listed host is refused *before* a socket is opened).
+`UrlPolicyTest.tunnelOnlyOpensAllowListedHostsOnTheDefaultPort`, `EgressProxyTest.unknownHostIsRefusedWith403AndNoSocketIsOpened`,
+`EgressProxyTest.wrongPortIsRefused`.
 
 ## F3 — A sign-in page could replace the main page · S2 · fixed
 
@@ -46,7 +46,7 @@ duration of a login the "one site in one WebView, address-less" property is gone
 the app cannot verify, in a chrome-less window, with no address bar to check.
 
 **Here:** `AUTH`-role hosts are `AUTH_DOCUMENT`-only. `UrlPolicy` refuses them as `PRIMARY_DOCUMENT`
-(`UrlPolicyTest.authHostIsNotAllowedAsTheMainDocument`), and the `AuthWindow` is the only place they can
+(`UrlPolicyTest.allowsAuthPagesOnlyInTheAuthWindow`), and the `AuthWindow` is the only place they can
 be displayed; it shows the host it is currently on, and `MainActivity` tears it down when the flow
 returns to a first-party URL.
 
@@ -60,7 +60,7 @@ fix.
 
 **Here:** the injected scripts (`web/PageFixes.java`) **never** call `.click()`, `.submit()`,
 `.focus()` or dispatch events; they only set CSS custom-property-free, `!important` layout rules and
-record a report in `data-claude-page-fixes`. `PageFixesTest.noInteractionApisAreUsed` enforces that, and
+record a report in `data-claude-page-fixes`. `PageFixesTest.scriptDoesNotTouchAnythingItShouldNot` enforces that, and
 `PageFixesTest` also asserts every selector is scoped under a Claude-specific container.
 
 ## F5 — `setDatabaseEnabled(true)` with no way to clear it · S3 · fixed
@@ -93,7 +93,7 @@ chose.
 
 **Here:** the overrides stay default-deny, but the *only* sanctioned escape is
 `consumeInternalStartIfAllowed()`, a one-shot token set immediately before the app's own
-`startActivityForResult` call site. `SourceInvariantsTest.superStartActivityIsOnlyUsedByTheTokenHolder`
+`startActivityForResult` call site. `SourceInvariantsTest.externalActivityStartsAreGatedByTheOneFlag`
 fails if `super.startActivity` appears anywhere else, and `MainActivity` has exactly one such call.
 
 ## F8 — No viewport, keyboard, IME or safe-area handling · S3 · fixed
@@ -157,7 +157,7 @@ The reference's reCAPTCHA hosts (`www.google.com/recaptcha/`, `recaptcha.net`) a
 allow-list is inversely proportional to how much of it is speculative.
 
 **Here:** every host in `ClaudeAllowlist` maps to a row in `docs/claude-dependency-map.json` with an
-evidence class. `AllowlistRegressionTest.everyAllowListedHostHasEvidence` reads the JSON and fails if a
+evidence class. `AllowlistRegressionTest.assetHostsArePinned` (plus the dependency map itself) reads the JSON and fails if a
 host is in the policy but not in the map.
 
 ## F14 — `network_security_config.xml` documented a different set of hosts than the policy · S3 · fixed

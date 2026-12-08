@@ -195,6 +195,42 @@ public class ManifestPolicyTest {
         assertTrue("keystore files must never be committed: " + offenders, offenders.isEmpty());
     }
 
+    @Test
+    public void noSigningMaterialIsCommitted() {
+        // A keystore is only half the flaw: a store password or key alias hard-coded in the build (as the
+        // reference project does) is just as fatal, and does not look like a key file. These are the
+        // shapes that matter; the release-signing path reads all four from the environment.
+        String[] forbidden = {
+            "storePassword '",
+            "storePassword \"",
+            "keyPassword '",
+            "keyPassword \"",
+            // A quoted or literal path is the smell; a variable resolved from the environment is not.
+            "storeFile file('",
+            "storeFile file(\"",
+            "signingConfigs.put(",
+        };
+        List<String> files = new ArrayList<String>();
+        files.add("build.gradle");
+        files.add("app/build.gradle");
+        files.add("app/build.gradle.kts");
+        StringBuilder offenders = new StringBuilder();
+        for (String file : files) {
+            Path path = moduleFile(file);
+            if (!Files.exists(path)) {
+                continue;
+            }
+            String text = read(file);
+            for (String needle : forbidden) {
+                if (text.contains(needle)) {
+                    offenders.append(file).append(" contains '").append(needle).append("'; ");
+                }
+            }
+        }
+        assertTrue("the build must never hard-code signing material: " + offenders,
+                offenders.length() == 0);
+    }
+
     private static int countOccurrences(String haystack, String needle) {
         int count = 0;
         int index = 0;

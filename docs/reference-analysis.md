@@ -34,8 +34,8 @@ The reference was read at commit `3849fe4` (`CI: record live site audit [skip ci
 Notes:
 
 * The committed keystore is the single worst decision in the reference build: it means every release APK
-  of that project is signed with a key that is public. Nothing here inherits it (`ManifestPolicyTest.noKeystoreIsCommitted`
-  enforces that).
+  of that project is signed with a key that is public. Nothing here inherits it (`ManifestPolicyTest.noKeystoreIsCommitted` and
+  `noSigningMaterialIsCommitted` enforce that).
 * The reference has no version catalog; versions are literals in `app/build.gradle`. The catalog is not
   cosmetic — it is what makes "is this dependency current?" one file to read.
 
