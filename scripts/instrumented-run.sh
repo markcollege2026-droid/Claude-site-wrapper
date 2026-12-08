@@ -14,9 +14,23 @@ adb logcat -c || true
 # logs and artifacts are not retrievable from the environment this project is developed in, but a file
 # committed to the branch is. Without this split, a typo in a test shows up as nothing but
 # "cannot find symbol" in a check-run annotation.
+# A dependency-store rate limit (HTTP 429) or a 5xx is not a defect in this project: retry once before
+# reporting anything as a failure. Every other error is reported immediately.
+gradle_retrying() { # log-file, args...
+  local log="$1"; shift
+  local status=0
+  ./gradlew --no-daemon "$@" > "$log" 2>&1 || status=$?
+  if [ "$status" -ne 0 ] && grep -qE "status code 429|status code 5[0-9][0-9]|Could not (GET|HEAD|resolve) " "$log"; then
+    echo "transient dependency-store failure; retrying once after 60s" | tee -a "$log"
+    sleep 60
+    status=0
+    ./gradlew --no-daemon "$@" > "$log" 2>&1 || status=$?
+  fi
+  return "$status"
+}
+
 set +e
-./gradlew --no-daemon :app:compileDebugAndroidTestJavaWithJavac --stacktrace \
-  > /tmp/instrumented-compile.log 2>&1
+gradle_retrying /tmp/instrumented-compile.log :app:compileDebugAndroidTestJavaWithJavac --stacktrace
 COMPILE=${?}
 set -e
 mkdir -p docs/ci
@@ -24,6 +38,12 @@ mkdir -p docs/ci
   echo "# Instrumented compile log"
   echo
   echo "Generated $(date -u +%Y-%m-%dT%H:%MZ). \`compileDebugAndroidTestJavaWithJavac\` exit status: ${COMPILE}."
+  if grep -qE "status code 429|status code 5[0-9][0-9]" /tmp/instrumented-compile.log 2>/dev/null; then
+    echo
+    echo "**This was an infrastructure failure** (the dependency store rate-limited the runner, HTTP 429/5xx),"
+    echo "not a compilation error. The job retried once and the retry failed the same way, so the run is"
+    echo "marked red; re-running it is the fix."
+  fi
   echo
   echo '```'
   grep -E "error:|warning: \[|^e: |cannot find symbol|symbol:|location:|BUILD (SUCCESSFUL|FAILED)" \
@@ -42,9 +62,11 @@ if [ "$COMPILE" -ne 0 ]; then
 fi
 
 set +e
-./gradlew --no-daemon :app:connectedDebugAndroidTest --stacktrace 2>&1 | tee /tmp/instrumented.log
-STATUS=${PIPESTATUS[0]}
+gradle_retrying /tmp/instrumented.log :app:connectedDebugAndroidTest --stacktrace
+STATUS=${?}
 set -e
+# Emulator runs are the one place where a single unreachable screen is worth a second look; keep the log.
+cp /tmp/instrumented.log docs/ci/instrumented-run.log 2>/dev/null || true
 
 adb logcat -d -s ClaudeWebViewLocked:* > /tmp/logcat-wrapper.txt || true
 echo "--- wrapper logcat ---"
