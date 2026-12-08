@@ -155,6 +155,14 @@ function attachObservers(context, flowName, bag) {
   });
 
   context.on('response', (resp) => {
+    // EventEmitter does not await async listeners: guard everything so a rejected promise can never
+    // become an unhandledRejection that aborts the whole mapping run.
+    handleResponse(resp).catch((e) => {
+      bag.failedRequests.push({ url: describeUrl(resp.url()), resourceType: 'response-observer', failure: String(e.message || e).slice(0, 160) });
+    });
+  });
+
+  async function handleResponse(resp) {
     const req = resp.request();
     bag.responseByRequest.set(req, resp);
     const headers = resp.headers();
@@ -170,7 +178,8 @@ function attachObservers(context, flowName, bag) {
     ]) {
       if (headers[name] !== undefined) securityHeaders[name] = sanitizeHeader(name, headers[name], 'response');
     }
-    const setCookieRaw = resp.headersArray().filter((h) => h.name.toLowerCase() === 'set-cookie').map((h) => parseSetCookie(h.value));
+    const headersArray = await resp.headersArray().catch(() => []);
+    const setCookieRaw = headersArray.filter((h) => h.name.toLowerCase() === 'set-cookie').map((h) => parseSetCookie(h.value));
     if (setCookieRaw.length) {
       recordCookies(setCookieRaw.map((c) => ({
         name: c.name, domain: c.attributes.domain || d.host, path: c.attributes.path || '/',
@@ -208,7 +217,7 @@ function attachObservers(context, flowName, bag) {
         status: resp.status(),
       });
     }
-  });
+  }
 
   context.on('requestfailed', (req) => {
     const failure = req.failure()?.errorText || 'unknown';
