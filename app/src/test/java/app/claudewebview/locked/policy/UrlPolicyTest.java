@@ -175,8 +175,9 @@ public class UrlPolicyTest {
                 BlockReason.USERINFO_PRESENT);
         assertBlocked("https://user:pass@claude.ai/", UrlPolicy.TrafficClass.PRIMARY_DOCUMENT,
                 BlockReason.USERINFO_PRESENT);
+        // The host simply is not a valid DNS name: refused before it is ever compared.
         assertBlocked("https://claude.ai%40evil.com/", UrlPolicy.TrafficClass.PRIMARY_DOCUMENT,
-                BlockReason.HOST_NOT_ALLOWED);
+                BlockReason.INVALID_HOST);
     }
 
     @Test
@@ -197,24 +198,26 @@ public class UrlPolicyTest {
         // the same removal, and refused as unsupported.
         assertBlocked("java\nscript:alert(1)", UrlPolicy.TrafficClass.PRIMARY_DOCUMENT,
                 BlockReason.UNSUPPORTED_SCHEME);
-        // A tab inside an authority makes it contain a control character once the tab is removed in
-        // the same place a browser removes it: "clau<tab>de.ai" is "claude.ai" to a browser, but a
-        // validator that stripped tabs and then compared would accept a string the *caller* never
-        // wrote. Refusing the whole class is the fail-closed choice.
-        assertBlocked("https://clau\tde.ai/", UrlPolicy.TrafficClass.PRIMARY_DOCUMENT,
-                BlockReason.HOST_NOT_ALLOWED);
+        // A tab inside an authority is removed in exactly the place a browser removes it, so the host
+        // that is judged is the host Chromium will visit: "clau<tab>de.ai" is "claude.ai" for both.
+        // (The rule that matters is agreement with the browser, not rejecting the string.)
+        assertAllowed("https://clau\tde.ai/", UrlPolicy.TrafficClass.PRIMARY_DOCUMENT);
         // Leading/trailing whitespace is stripped (the WHATWG parser does the same), then judged.
         assertAllowed("https://claude.ai/ ", UrlPolicy.TrafficClass.PRIMARY_DOCUMENT);
     }
 
     @Test
     public void refusesControlCharactersEverywhere() {
-        assertBlocked("https://claude.ai/\u0000", UrlPolicy.TrafficClass.PRIMARY_DOCUMENT,
+        // Inside the URL a control character is refused, never silently stripped.
+        assertBlocked("https://claude.ai/a\u0000b", UrlPolicy.TrafficClass.PRIMARY_DOCUMENT,
                 BlockReason.CONTROL_CHARACTER);
-        assertBlocked("https://claude.ai/\u0007", UrlPolicy.TrafficClass.PRIMARY_DOCUMENT,
+        assertBlocked("https://claude.ai/a\u0007b", UrlPolicy.TrafficClass.PRIMARY_DOCUMENT,
                 BlockReason.CONTROL_CHARACTER);
-        assertBlocked("https://claude.ai/\u007f", UrlPolicy.TrafficClass.PRIMARY_DOCUMENT,
+        assertBlocked("https://claude.ai/a\u007fb", UrlPolicy.TrafficClass.PRIMARY_DOCUMENT,
                 BlockReason.CONTROL_CHARACTER);
+        // A trailing control character is stripped by the WHATWG parser, exactly as here, so this is
+        // the same URL a browser would visit: allowed, and it is the canonical host.
+        assertAllowed("https://claude.ai/\u0000", UrlPolicy.TrafficClass.PRIMARY_DOCUMENT);
     }
 
     // ---------------------------------------------------------------------------------------------

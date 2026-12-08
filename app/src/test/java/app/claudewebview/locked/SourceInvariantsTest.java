@@ -49,7 +49,7 @@ public class SourceInvariantsTest {
         }
     }
 
-    /** Count occurrences of a call, ignoring comments and string literals line by line. */
+    /** Count occurrences of a call, ignoring whole-line comments. */
     private static int countCalls(String source, String needle) {
         int count = 0;
         for (String line : source.split("\n")) {
@@ -64,6 +64,14 @@ public class SourceInvariantsTest {
             }
         }
         return count;
+    }
+
+    /**
+     * Remove block comments so that prose *about* a forbidden call ("there is deliberately no branch
+     * that can call handler.proceed()") cannot trip a check on the code.
+     */
+    private static String stripBlockComments(String source) {
+        return source.replaceAll("(?s)/\\*.*?\\*/", "");
     }
 
     @Test
@@ -81,8 +89,9 @@ public class SourceInvariantsTest {
     @Test
     public void noJavaToJavaScriptBridgeAnywhere() {
         for (Path file : javaSources()) {
-            String source = read(file);
-            for (String forbidden : new String[] {"addJavascriptInterface", "setWebContentsDebuggingEnabled(true)"}) {
+            String source = stripBlockComments(read(file));
+            for (String forbidden : new String[] {"addJavascriptInterface",
+                    "setWebContentsDebuggingEnabled(true)"}) {
                 assertFalse(file.getFileName() + " must not contain " + forbidden,
                         source.contains(forbidden));
             }
@@ -93,7 +102,7 @@ public class SourceInvariantsTest {
     public void certificateErrorsCanNeverBeBypassed() {
         boolean sawCancel = false;
         for (Path file : javaSources()) {
-            String source = read(file);
+            String source = stripBlockComments(read(file));
             assertFalse(file.getFileName() + " must never call proceed() on a TLS error",
                     source.contains("handler.proceed(") || source.contains("handler.proceed()"));
             if (source.contains("onReceivedSslError")) {

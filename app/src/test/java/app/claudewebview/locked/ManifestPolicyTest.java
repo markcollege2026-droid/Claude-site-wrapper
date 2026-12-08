@@ -37,6 +37,11 @@ public class ManifestPolicyTest {
         return Paths.get("app", relative);
     }
 
+    /** XML with comments removed: prose about a construct is not the construct. */
+    private static String readWithoutComments(String relative) {
+        return read(relative).replaceAll("(?s)<!--.*?-->", "");
+    }
+
     private static String read(String relative) {
         try {
             return new String(Files.readAllBytes(moduleFile(relative)), StandardCharsets.UTF_8);
@@ -71,7 +76,7 @@ public class ManifestPolicyTest {
 
     @Test
     public void manifestHasNoDeepLinksAndNoQueries() {
-        String manifest = read("src/main/AndroidManifest.xml");
+        String manifest = readWithoutComments("src/main/AndroidManifest.xml");
         assertFalse("a deep link would let another app steer this one",
                 manifest.contains("android.intent.action.VIEW"));
         assertFalse("no browsable category", manifest.contains("CATEGORY_BROWSABLE")
@@ -109,7 +114,7 @@ public class ManifestPolicyTest {
 
     @Test
     public void networkSecurityConfigIsStrict() {
-        String config = read("src/main/res/xml/network_security_config.xml");
+        String config = readWithoutComments("src/main/res/xml/network_security_config.xml");
         assertFalse("cleartext must never be permitted", config.contains("cleartextTrafficPermitted=\"true\""));
         assertFalse("user-installed CAs must not be trusted", config.contains("src=\"user\""));
         assertFalse("debug overrides would make debug builds weaker", config.contains("<debug-overrides"));
@@ -121,7 +126,7 @@ public class ManifestPolicyTest {
     public void networkSecurityConfigDocumentsTheSameHostsAsThePolicy() {
         // The config cannot enforce a host allow-list (Android has no such mechanism), but it is the
         // place an operator looks first, so it must not disagree with the code.
-        String config = read("src/main/res/xml/network_security_config.xml");
+        String config = readWithoutComments("src/main/res/xml/network_security_config.xml");
         List<String> documented = new ArrayList<String>();
         Matcher matcher = Pattern.compile("<domain[^>]*>([^<]+)</domain>").matcher(config);
         while (matcher.find()) {
