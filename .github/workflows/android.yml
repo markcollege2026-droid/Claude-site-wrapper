@@ -248,6 +248,25 @@ jobs:
           if-no-files-found: error
           retention-days: 90
 
+      # Mirror of the artifact on a branch, so the built APKs can be fetched with plain git
+      # (the Actions artifact CDN is not reachable from every environment).
+      - name: Mirror APKs to the ci-apks branch
+        if: github.event_name == 'push'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          rm -rf /tmp/apk-mirror && mkdir -p /tmp/apk-mirror
+          cp app/build/outputs/apk/release/*.apk app/build/outputs/apk/debug/*.apk \
+             APK-SHA256SUMS.txt apk-badging.txt /tmp/apk-mirror/
+          cd /tmp/apk-mirror
+          git init -q -b main
+          git config user.name "CI APK mirror"
+          git config user.email "ci-apks@users.noreply.github.com"
+          git add .
+          git commit -qm "APKs from $GITHUB_REPOSITORY@$GITHUB_SHA (run $GITHUB_RUN_ID)"
+          git push -f "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" main:ci-apks
+
   instrumented-tests:
     if: github.event_name != 'workflow_dispatch' || inputs.scope != 'responsive'
     name: Instrumented tests (emulator)
