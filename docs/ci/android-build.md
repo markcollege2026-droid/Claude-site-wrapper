@@ -1,7 +1,7 @@
 # Android build report
 
-Generated 2026-12-08T22:45Z by `.github/workflows/android-build.yml`
-(run [48179228148](https://github.com/markcollege2026-droid/Claude-site-wrapper/actions/runs/48179228148)).
+Generated 2026-12-08T22:55Z by `.github/workflows/android-build.yml`
+(run [48180899378](https://github.com/markcollege2026-droid/Claude-site-wrapper/actions/runs/48180899378)).
 
 ## APK badging (debug)
 ```
@@ -13,7 +13,7 @@ launchable-activity: name='app.claudewebview.locked.MainActivity'  label='' icon
 ```
 ## SHA-256
 ```
-e3c964517de918cf759dae2f64fc22093dfc5de41505d8c0a49f9d741bdf43ff  app/build/outputs/apk/debug/app-debug.apk
+1770841bf2fcfc3a97b10c6cfffc51ec312cc924a7222120c4470222067d553b  app/build/outputs/apk/debug/app-debug.apk
 ```
 ## Lint findings
 ```
@@ -115,29 +115,29 @@ Note: Recompile with -Xlint:deprecation for details.
 > Task :app:dexBuilderDebug
 > Task :app:lintAnalyzeDebugUnitTest
 > Task :app:lintAnalyzeDebugAndroidTest
+> Task :app:lintAnalyzeDebug
 > Task :app:mergeDebugGlobalSynthetics
 > Task :app:mergeDebugJniLibFolders
 > Task :app:checkDebugDuplicateClasses
 > Task :app:mergeDebugNativeLibs NO-SOURCE
-> Task :app:mergeLibDexDebug
-> Task :app:stripDebugDebugSymbols NO-SOURCE
-> Task :app:mergeProjectDexDebug
-> Task :app:lintAnalyzeDebug
-> Task :app:validateSigningDebug
-> Task :app:writeDebugAppMetadata
-> Task :app:writeDebugSigningConfigVersions
 
 > Task :app:lintReportDebug
 Wrote HTML report to file:///home/runner/work/Claude-site-wrapper/Claude-site-wrapper/app/build/reports/lint-results-debug.html
 
 > Task :app:lintDebug
+> Task :app:stripDebugDebugSymbols NO-SOURCE
+> Task :app:mergeLibDexDebug
+> Task :app:mergeProjectDexDebug
+> Task :app:validateSigningDebug
+> Task :app:writeDebugAppMetadata
+> Task :app:writeDebugSigningConfigVersions
 > Task :app:mergeExtDexDebug
 > Task :app:packageDebug
 > Task :app:createDebugApkListingFileRedirect
 > Task :app:assembleDebug
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_2-1796769858868.json
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_2-1796770439715.json
 [Incubating] Problems report is available at: file:///home/runner/work/Claude-site-wrapper/Claude-site-wrapper/build/reports/problems/problems-report.html
 
-BUILD SUCCESSFUL in 1m 28s
+BUILD SUCCESSFUL in 1m 29s
 44 actionable tasks: 43 executed, 1 from cache
 ```
