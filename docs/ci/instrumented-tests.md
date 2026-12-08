@@ -1,6 +1,6 @@
 # Instrumented (emulator) test report
 
-Run [48174209824](https://github.com/markcollege2026-droid/Claude-site-wrapper/actions/runs/48174209824).
+Run [48175941122](https://github.com/markcollege2026-droid/Claude-site-wrapper/actions/runs/48175941122).
 
 **7 test cases, 0 failed.**
 
@@ -15,4 +15,6 @@ Run [48174209824](https://github.com/markcollege2026-droid/Claude-site-wrapper/a
 | `LivePageTest` | `claudeAiLoadsInAppAndStaysOnAnAllowListedOrigin` | pass |
 
 ## Screenshots
+
+![device-screen.png](device-screen.png)
 
