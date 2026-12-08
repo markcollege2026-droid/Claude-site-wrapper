@@ -32,7 +32,10 @@ of claude.ai (`docs/claude-dependency-map.md` / `.json`, evidence in `docs/evide
 | No `addJavascriptInterface`, no `setDatabaseEnabled(true)`, exactly one visible `new WebView(`, `super.startActivity` used only by the token holder, no committed keystore or store password | `SourceInvariantsTest`, `ManifestPolicyTest`, same run |
 | `network_security_config.xml` and the Java allow-list name the same hosts, in both directions | `ManifestPolicyTest.networkSecurityConfigDocumentsTheSameHostsAsThePolicy` (this test caught two real drifts) |
 | The injected scripts never click, submit or focus anything | `PageFixesTest` |
-| The instrumented suite runs on a real emulator and its guards install on a real Chromium | run [48162224330](https://github.com/markcollege2026-droid/Claude-site-wrapper/actions/runs/48162224330) · `docs/ci/instrumented-tests.md` + screenshots |
+| **The app runs on a real emulator, and the protocol guard installs on a real Chromium**: `EgressGuard` reaches `READY` with a live loopback proxy port, and the WebView's settings are the hardened ones (JS on, file access off, no `; wv` in the UA, multiple windows on, no unattended pop-ups) | run [48174209824](https://github.com/markcollege2026-droid/Claude-site-wrapper/actions/runs/48174209824) job 3 — **7/7 cases pass**, `docs/ci/instrumented-tests.md` |
+| **claude.ai's page is actually rendered by this app on the emulator**: the main frame reaches `https://claude.ai/`, stays allow-listed, and the injected layout script runs there without throwing | same run — `LivePageTest.claudeAiLoadsInAppAndStaysOnAnAllowListedOrigin`, `longChatScrollingWorks` |
+| **A refused URL never renders its content on device**: `https://example.com/` is refused both through the app's vetted entry point and through a raw `loadUrl`; the page's text never appears and the refusal is counted | same run — `LivePageTest.nonAllowListedUrlDoesNotLoad` |
+| The instrumented compile and device run are separately reported, so a red emulator names its own cause | `docs/ci/instrumented-compile.md` |
 
 ## 3. Not verified — and what would settle it
 

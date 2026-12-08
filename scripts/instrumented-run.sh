@@ -50,10 +50,17 @@ adb logcat -d -s ClaudeWebViewLocked:* > /tmp/logcat-wrapper.txt || true
 echo "--- wrapper logcat ---"
 head -200 /tmp/logcat-wrapper.txt || true
 
+# Keep the device's screenshot of the running app too, so a run always leaves a picture of what the
+# WebView actually rendered - challenge page included.
+adb exec-out screencap -p > "$SHOT_DIR/device-screen.png" 2>/dev/null || true
+
 # Pull anything the tests wrote to the app's own external files directory. `adb pull` works there
 # without run-as; the debug build is also debuggable, so run-as is a fallback.
 PKG_DIR="/sdcard/Android/data/app.claudewebview.locked/files/screenshots"
-adb pull "$PKG_DIR" "$SHOT_DIR" >/dev/null 2>&1 || true
+# `adb pull <dir> <dest>` nests the directory; `dir/.` copies the contents instead.
+adb pull "$PKG_DIR/." "$SHOT_DIR" >/dev/null 2>&1 || true
+# In case it nested anyway, flatten.
+find "$SHOT_DIR" -mindepth 2 -name '*.png' -exec mv {} "$SHOT_DIR"/ \; 2>/dev/null || true
 if [ -z "$(ls -A "$SHOT_DIR" 2>/dev/null)" ]; then
   for name in $(adb shell run-as app.claudewebview.locked ls "$PKG_DIR" 2>/dev/null | tr -d '\r'); do
     adb exec-out run-as app.claudewebview.locked cat "$PKG_DIR/$name" > "$SHOT_DIR/$name" 2>/dev/null || true
