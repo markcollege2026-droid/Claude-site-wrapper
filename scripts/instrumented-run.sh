@@ -51,16 +51,20 @@ echo "--- wrapper logcat ---"
 head -200 /tmp/logcat-wrapper.txt || true
 
 # Launch the app and photograph what the WebView actually rendered, challenge page included.
-# (`connectedAndroidTest` uninstalls the app afterwards, taking the tests' own screenshots with it, so the
-# only picture that survives the run is one taken here, from outside the test process.)
+# The test run above ends with the app uninstalled, so it is reinstalled first; the tests' own
+# screenshots die with that uninstall, which is why the surviving picture is taken from outside the
+# test process, at a few points in the load.
+adb install -r -g app/build/outputs/apk/debug/app-debug.apk >/dev/null 2>&1 || true
 adb shell am force-stop app.claudewebview.locked || true
 adb shell am start -W -n app.claudewebview.locked/.MainActivity >/dev/null 2>&1 || true
-for i in 1 2 3 4 5 6 7 8 9 10 11 12; do
-  sleep 5
+for i in 1 2 3 4; do
+  sleep 8
   adb exec-out screencap -p > "$SHOT_DIR/shot-$i.png" 2>/dev/null || true
 done
 adb shell uiautomator dump /sdcard/window.xml >/dev/null 2>&1 || true
 adb pull /sdcard/window.xml "$SHOT_DIR/window.xml" >/dev/null 2>&1 || true
+adb shell dumpsys activity activities 2>/dev/null | grep -E "mResumedActivity|topResumedActivity" \
+  > "$SHOT_DIR/resumed-activity.txt" || true
 
 # Pull anything the tests wrote to the app's own external files directory. `adb pull` works there
 # without run-as; the debug build is also debuggable, so run-as is a fallback.
