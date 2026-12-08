@@ -1,0 +1,2 @@
+c3ed93ed1a3934a928cc40768bbfa2d84c7148100a8aa34a438b21e5cd63843c  app/build/outputs/apk/release/app-release.apk
+3b4b132a4079d8f3c6cff18d5c1e0b3222bba2961210978e4578d9a0e47e68cb  app/build/outputs/apk/debug/app-debug.apk
