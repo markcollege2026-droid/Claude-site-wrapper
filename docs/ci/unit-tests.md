@@ -1,9 +1,78 @@
 # JVM unit test report
 
-Generated 2026-12-08T20:56Z by `.github/workflows/android-build.yml` (run [48159275934](https://github.com/markcollege2026-droid/Claude-site-wrapper/actions/runs/48159275934)).
+Generated 2026-12-08T20:58Z by `.github/workflows/android-build.yml` (run [48159628383](https://github.com/markcollege2026-droid/Claude-site-wrapper/actions/runs/48159628383)).
 
-**0 test cases, 0 failed.**
+**70 test cases, 8 failed.**
 
 | class | test | result |
 | --- | --- | --- |
-
+| `ManifestPolicyTest` | `networkSecurityConfigIsStrict` | FAIL |
+| `ManifestPolicyTest` | `gradleConfigurationKeepsTheSecurityPosture` | pass |
+| `ManifestPolicyTest` | `manifestIsLockedDown` | pass |
+| `ManifestPolicyTest` | `manifestHasNoDeepLinksAndNoQueries` | FAIL |
+| `ManifestPolicyTest` | `manifestRequestsOnlyNetworkPermissions` | pass |
+| `ManifestPolicyTest` | `networkSecurityConfigDocumentsTheSameHostsAsThePolicy` | FAIL |
+| `ManifestPolicyTest` | `noKeystoreIsCommitted` | pass |
+| `SourceInvariantsTest` | `everyWebViewIsCreatedThroughTheHardenedFactory` | pass |
+| `SourceInvariantsTest` | `incomingIntentsAreNeverUsedAsNavigation` | pass |
+| `SourceInvariantsTest` | `certificateErrorsCanNeverBeBypassed` | FAIL |
+| `SourceInvariantsTest` | `noJavaToJavaScriptBridgeAnywhere` | pass |
+| `SourceInvariantsTest` | `externalActivityStartsAreGatedByTheOneFlag` | pass |
+| `SourceInvariantsTest` | `exactlyOneLoadUrlInTheActivity` | pass |
+| `SourceInvariantsTest` | `policyPackageHasNoAndroidImports` | pass |
+| `SourceInvariantsTest` | `noFileSystemAccessIsEnabledOnTheWebView` | pass |
+| `EgressProxyTest` | `proxyBindsLoopbackOnly` | pass |
+| `EgressProxyTest` | `ipLiteralAndMalformedTargetsAreRefused` | pass |
+| `EgressProxyTest` | `wrongPortIsRefused` | pass |
+| `EgressProxyTest` | `unknownHostIsRefusedWith403AndNoSocketIsOpened` | pass |
+| `EgressProxyTest` | `requestLineForLogsIsDefanged` | pass |
+| `EgressProxyTest` | `parsesOnlyWellFormedConnectRequests` | pass |
+| `EgressProxyTest` | `allowListedHostIsTunnelled` | FAIL |
+| `AllowlistRegressionTest` | `mergeRefusesConflictingRoles` | pass |
+| `AllowlistRegressionTest` | `handoffHostsArePinned` | pass |
+| `AllowlistRegressionTest` | `mergeUnionsPathsButKeepsAWholeHostWhole` | pass |
+| `AllowlistRegressionTest` | `optionalAssetHostsArePinned` | pass |
+| `AllowlistRegressionTest` | `cloudflareChallengeIsUsableAsAFrameAndAnAssetOnly` | pass |
+| `AllowlistRegressionTest` | `authHostsArePinned` | pass |
+| `AllowlistRegressionTest` | `assetHostsArePinned` | pass |
+| `AllowlistRegressionTest` | `firstPartyHosts` | pass |
+| `AllowlistRegressionTest` | `productionConfigStartsOnClaudeAi` | pass |
+| `AllowlistRegressionTest` | `everyEntryIsActiveExactlyOnceAndHasNoDuplicateHost` | pass |
+| `AllowlistRegressionTest` | `assetEntriesCanServeResourcesButNeverBecomePages` | pass |
+| `AllowlistRegressionTest` | `pageRolesArePathPinned` | pass |
+| `AllowlistRegressionTest` | `connectorHostsArePinned` | pass |
+| `AllowlistRegressionTest` | `handoffEntriesAreNeverReachableFromTheWebView` | pass |
+| `AllowlistRegressionTest` | `capabilitySwitchesActuallyRemoveHosts` | pass |
+| `BackNavigatorTest` | `fallsBackToTheStartPageWhenThePreviousEntryIsRefused` | pass |
+| `BackNavigatorTest` | `exitsWhenThereIsNoHistory` | pass |
+| `BackNavigatorTest` | `goesBackToAVerifiedFirstPartyEntry` | pass |
+| `BackNavigatorTest` | `fallsBackToTheStartPageWhenThePreviousEntryIsUnknown` | pass |
+| `PolicyMetricsTest` | `recordedBlocksAreSanitisedAndBounded` | pass |
+| `PolicyMetricsTest` | `hostAndPathNeverIncludeTheQueryOrFragment` | pass |
+| `PolicyMetricsTest` | `countersStartAtZeroAndIncrement` | pass |
+| `PolicyMetricsTest` | `reportIsEmptyButValidWithNoActivity` | pass |
+| `UrlPolicyTest` | `refusesEmptyAndNullInput` | pass |
+| `UrlPolicyTest` | `tunnelOnlyOpensAllowListedHostsOnTheDefaultPort` | pass |
+| `UrlPolicyTest` | `refusesUserinfoTricks` | FAIL |
+| `UrlPolicyTest` | `refusesBackslashAmbiguity` | pass |
+| `UrlPolicyTest` | `handoffHostIsNeverLoadedByTheWebView` | pass |
+| `UrlPolicyTest` | `allowsAuthPagesOnlyInTheAuthWindow` | pass |
+| `UrlPolicyTest` | `policyConfigRefusesDuplicatesAndAnUnusableStartPage` | pass |
+| `UrlPolicyTest` | `refusesControlCharactersEverywhere` | FAIL |
+| `UrlPolicyTest` | `pathIsTakenFromTheRawUrlNotTheQuery` | pass |
+| `UrlPolicyTest` | `blobUrlsRequireAnAllowListedOrigin` | pass |
+| `UrlPolicyTest` | `neverThrowsAndNeverReturnsNull` | pass |
+| `UrlPolicyTest` | `refusesEveryNonHttpsSchemeForDocuments` | pass |
+| `UrlPolicyTest` | `removesTabsAndNewlinesLikeTheWhatwgParserThenJudgesTheResult` | FAIL |
+| `UrlPolicyTest` | `refusesNonStandardPortsAndIpLiterals` | pass |
+| `UrlPolicyTest` | `assetHostMayServeSubresourcesAndFramesButNeverBeAPage` | pass |
+| `UrlPolicyTest` | `hostCanonicalisationIsStrict` | pass |
+| `UrlPolicyTest` | `allowsFirstPartyPages` | pass |
+| `UrlPolicyTest` | `allowsInertBrowserSchemesOnlyWhereTheBrowserUsesThem` | pass |
+| `UrlPolicyTest` | `refusesLookAlikeDomains` | pass |
+| `UrlPolicyTest` | `enforcesPathPrefixesOnPinnedEntries` | pass |
+| `UrlPolicyTest` | `connectorPageIsAnAuthWindowDocumentButNeverTheAppPage` | pass |
+| `PageFixesTest` | `scriptIsPresentAndPublishedAttributeIsStable` | pass |
+| `PageFixesTest` | `scriptDoesNotTouchAnythingItShouldNot` | pass |
+| `PageFixesTest` | `scriptIsBalanced` | pass |
+| `PageFixesTest` | `scriptStaysBounded` | pass |
