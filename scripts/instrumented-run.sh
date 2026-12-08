@@ -50,9 +50,17 @@ adb logcat -d -s ClaudeWebViewLocked:* > /tmp/logcat-wrapper.txt || true
 echo "--- wrapper logcat ---"
 head -200 /tmp/logcat-wrapper.txt || true
 
-# Keep the device's screenshot of the running app too, so a run always leaves a picture of what the
-# WebView actually rendered - challenge page included.
-adb exec-out screencap -p > "$SHOT_DIR/device-screen.png" 2>/dev/null || true
+# Launch the app and photograph what the WebView actually rendered, challenge page included.
+# (`connectedAndroidTest` uninstalls the app afterwards, taking the tests' own screenshots with it, so the
+# only picture that survives the run is one taken here, from outside the test process.)
+adb shell am force-stop app.claudewebview.locked || true
+adb shell am start -W -n app.claudewebview.locked/.MainActivity >/dev/null 2>&1 || true
+for i in 1 2 3 4 5 6 7 8 9 10 11 12; do
+  sleep 5
+  adb exec-out screencap -p > "$SHOT_DIR/shot-$i.png" 2>/dev/null || true
+done
+adb shell uiautomator dump /sdcard/window.xml >/dev/null 2>&1 || true
+adb pull /sdcard/window.xml "$SHOT_DIR/window.xml" >/dev/null 2>&1 || true
 
 # Pull anything the tests wrote to the app's own external files directory. `adb pull` works there
 # without run-as; the debug build is also debuggable, so run-as is a fallback.
