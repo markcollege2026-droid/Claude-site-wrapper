@@ -55,7 +55,8 @@ public class AllowlistInstrumentedTest {
     public void realWebViewIsConfiguredTheHardenedWay() {
         try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(MainActivity.class)) {
             scenario.onActivity(activity -> {
-                WebView webView = activity.findViewById(R.id.claude_webview);
+                WebView webView = activity.findViewById(
+                        app.claudewebview.locked.R.id.claude_webview);
                 assertTrue("the primary WebView must exist", webView != null);
                 assertTrue("JavaScript is required by the site", webView.getSettings().getJavaScriptEnabled());
                 assertTrue("DOM storage is required by the site",
