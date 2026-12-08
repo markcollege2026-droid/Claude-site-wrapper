@@ -1,12 +1,13 @@
 # JVM unit test report
 
-Generated 2026-12-08T23:18Z by `.github/workflows/android-build.yml` (run [48185203543](https://github.com/markcollege2026-droid/Claude-site-wrapper/actions/runs/48185203543)).
+Generated 2026-12-08T23:28Z by `.github/workflows/android-build.yml` (run [48186812048](https://github.com/markcollege2026-droid/Claude-site-wrapper/actions/runs/48186812048)).
 
-**70 test cases, 0 failed.**
+**71 test cases, 0 failed.**
 
 | class | test | result |
 | --- | --- | --- |
 | `ManifestPolicyTest` | `networkSecurityConfigIsStrict` | pass |
+| `ManifestPolicyTest` | `noSigningMaterialIsCommitted` | pass |
 | `ManifestPolicyTest` | `gradleConfigurationKeepsTheSecurityPosture` | pass |
 | `ManifestPolicyTest` | `manifestIsLockedDown` | pass |
 | `ManifestPolicyTest` | `manifestHasNoDeepLinksAndNoQueries` | pass |
