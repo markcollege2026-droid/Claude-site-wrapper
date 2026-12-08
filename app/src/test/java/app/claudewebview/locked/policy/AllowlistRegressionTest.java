@@ -45,6 +45,7 @@ public class AllowlistRegressionTest {
     private static final List<String> EXPECTED_ASSET_HOSTS = Arrays.asList();
 
     private static final List<String> EXPECTED_OPTIONAL_ASSET_HOSTS = Arrays.asList(
+            "brunhild.challenges.cloudflare.com",
             "challenges.cloudflare.com");
 
     private static final List<String> EXPECTED_HANDOFF_HOSTS = Arrays.asList();

@@ -50,10 +50,25 @@ public class EgressProxyTest {
             @Override
             public Socket connect(String host, int port) throws IOException {
                 dialled.add(host + ":" + port);
-                // A pair of loopback sockets stands in for the far end.
-                java.net.ServerSocket server = new java.net.ServerSocket(0, 1,
+                // A pair of loopback sockets stands in for the far end. A helper thread makes the
+                // client half of the pair, otherwise accept() would block forever on a server nobody
+                // connects to.
+                final java.net.ServerSocket server = new java.net.ServerSocket(0, 1,
                         EgressProxy.loopbackAddress());
-                final Socket far = server.accept();
+                Thread connector = new Thread(new Runnable() {
+                    @Override
+                    public void run() {
+                        try (Socket socket = new Socket()) {
+                            socket.connect(new java.net.InetSocketAddress(
+                                    EgressProxy.LOOPBACK_HOST, server.getLocalPort()), 2000);
+                        } catch (IOException ignored) {
+                            // The test asserts on `dialled`, not on this half.
+                        }
+                    }
+                }, "fake-upstream-connector");
+                connector.setDaemon(true);
+                connector.start();
+                Socket far = server.accept();
                 server.close();
                 return far;
             }

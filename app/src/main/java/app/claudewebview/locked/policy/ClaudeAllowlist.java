@@ -216,7 +216,14 @@ public final class ClaudeAllowlist {
         if (ENABLE_BOT_PROTECTION) {
             entries.add(AllowEntry.asset("challenges.cloudflare.com",
                     paths("/turnstile/", "/cdn-cgi/challenge-platform/"),
-                    "Cloudflare Turnstile widget assets and the frame it renders the challenge in."));
+                    "Cloudflare Turnstile widget assets and the frame it renders the challenge in "
+                            + "(observed: challenges.cloudflare.com/turnstile/v0/b/<id>/api.js and "
+                            + "challenges.cloudflare.com/cdn-cgi/challenge-platform/...)."));
+            entries.add(AllowEntry.asset("brunhild.challenges.cloudflare.com",
+                    paths("/cdn-cgi/challenge-platform/"),
+                    "Per-deployment Cloudflare challenge subdomain: the challenge document fetches its "
+                            + "runtime from here (observed: brunhild.challenges.cloudflare.com/cdn-cgi/"
+                            + "challenge-platform/h/b/i/...). Frames/sub-resources only."));
         }
         // Populated from the dependency map (Phase 2). See docs/claude-dependency-map.md.
         return Collections.unmodifiableList(entries);

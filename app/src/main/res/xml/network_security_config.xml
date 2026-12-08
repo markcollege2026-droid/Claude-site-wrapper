@@ -37,7 +37,6 @@
         <domain includeSubdomains="false">appleid.cdn-apple.com</domain>
         <domain includeSubdomains="false">challenges.cloudflare.com</domain>
         <domain includeSubdomains="false">brunhild.challenges.cloudflare.com</domain>
-        <domain includeSubdomains="false">hagen.challenges.cloudflare.com</domain>
         <trust-anchors>
             <certificates src="system" />
         </trust-anchors>
