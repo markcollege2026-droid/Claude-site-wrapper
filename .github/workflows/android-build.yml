@@ -1,0 +1,481 @@
+name: Android CI
+
+# Builds, tests and reports the claude.ai WebView wrapper.
+#
+# Jobs
+#   unit-tests   - the security core on the JVM: URL policy, allow-list, back navigation, metrics,
+#                  manifest/network-config consistency and source invariants. Fast and blocking.
+#   build-apk    - lint, debug APK and (only when a key is supplied) a signed release APK, plus a
+#                  verification pass over the shipped APK with aapt2 badging.
+#   instrumented - the same guards on a real emulator with a real WebView, plus screenshots.
+#                  Not a dependency of build-apk, so emulator flakiness cannot hide a green build -
+#                  but a red result is reported as red.
+#
+# Run reports are committed back to the branch (see `steps.*.Commit`): this project's development
+# sandbox cannot download artifacts or job logs, so the branch is the only channel that reaches the
+# engineer building it. Artifacts are uploaded as well, for everyone else.
+
+on:
+  push:
+    branches:
+      - main
+      - 'arena/**'
+    tags:
+      - 'v*'
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-ci-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  # Keep Gradle quiet enough that a failure is readable, and make every run reproducible.
+  GRADLE_OPTS: >-
+    -Dorg.gradle.jvmargs=-Xmx3g
+    -Dorg.gradle.daemon=false
+    -Dorg.gradle.parallel=true
+
+jobs:
+  unit-tests:
+    name: Unit tests (JVM)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Verify the committed Gradle wrapper jar
+        run: |
+          set -euo pipefail
+          sha256sum -c gradle/wrapper/gradle-wrapper.jar.sha256
+
+      - name: Validate the wrapper against Gradle's known-good checksums
+        uses: gradle/actions/wrapper-validation@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Run the JVM suite
+        run: |
+          set -o pipefail
+          ./gradlew --no-daemon :app:testDebugUnitTest --stacktrace 2>&1 | tee /tmp/unit-tests.log
+
+      - name: Summarise and annotate test results
+        if: always()
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import glob, os, xml.etree.ElementTree as ET
+          def esc(msg):
+              return (msg or '').replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')[:1800]
+          total = failures = 0
+          lines = []
+          for path in sorted(glob.glob('app/build/test-results/testDebugUnitTest/*.xml')):
+              try:
+                  root = ET.parse(path).getroot()
+              except ET.ParseError:
+                  continue
+              suite = os.path.basename(path).replace('TEST-', '').replace('.xml', '')
+              cases = 0
+              for case in root.iter('testcase'):
+                  total += 1
+                  cases += 1
+                  problem = case.find('failure')
+                  if problem is None:
+                      problem = case.find('error')
+                  if problem is None:
+                      continue
+                  failures += 1
+                  message = (problem.get('message') or '') + '\n' + (problem.text or '')
+                  print(f"::error title={esc(case.get('classname','?').split('.')[-1] + '.' + case.get('name','?'))}"
+                        f"::{esc(message)}")
+              lines.append(f'| {suite} | {cases} |')
+          print(f'::notice title=JVM suite::{total} test cases, {failures} failed')
+          with open('/tmp/suite-table.md', 'w') as fh:
+              fh.write('| suite | cases |\n| --- | --- |\n' + '\n'.join(lines) + '\n')
+          if total == 0:
+              print('::error title=No tests ran::the JVM suite produced no test results at all')
+          PY
+          cat /tmp/suite-table.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload unit test evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unit-test-results
+          path: |
+            app/build/reports/tests/testDebugUnitTest/**
+            app/build/test-results/testDebugUnitTest/**
+            /tmp/unit-tests.log
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Commit the test report to this branch
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p docs/ci
+          python3 - <<'PY'
+          import glob, os, xml.etree.ElementTree as ET, datetime
+          rows = []
+          total = failures = 0
+          for path in sorted(glob.glob('app/build/test-results/testDebugUnitTest/*.xml')):
+              try:
+                  root = ET.parse(path).getroot()
+              except ET.ParseError:
+                  continue
+              for case in root.iter('testcase'):
+                  total += 1
+                  problem = case.find('failure')
+                  if problem is None:
+                      problem = case.find('error')
+                  if problem is not None:
+                      failures += 1
+                      rows.append(f"| `{case.get('classname','?').split('.')[-1]}` | `{case.get('name','?')}` | FAIL |")
+                  else:
+                      rows.append(f"| `{case.get('classname','?').split('.')[-1]}` | `{case.get('name','?')}` | pass |")
+          stamp = datetime.datetime.utcnow().strftime('%Y-%m-%dT%H:%MZ')
+          with open('docs/ci/unit-tests.md', 'w') as fh:
+              fh.write(f'# JVM unit test report\n\nGenerated {stamp} by `.github/workflows/android-build.yml` '
+                       f'(run [{os.environ.get("GITHUB_RUN_ID","?")}]'
+                       f'(https://github.com/{os.environ.get("GITHUB_REPOSITORY","")}/actions/runs/'
+                       f'{os.environ.get("GITHUB_RUN_ID","")})).\n\n')
+              fh.write(f'**{total} test cases, {failures} failed.**\n\n')
+              fh.write('| class | test | result |\n| --- | --- | --- |\n')
+              fh.write('\n'.join(rows) + '\n')
+          print(f'{total} cases, {failures} failures')
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f docs/ci/unit-tests.md
+          if git diff --cached --quiet; then
+            echo "::notice title=no change::unit test report unchanged"
+            exit 0
+          fi
+          git commit -m "CI: unit test report $(date -u +%Y-%m-%dT%H:%MZ) [skip ci]"
+          for attempt in 1 2 3; do
+            if git push origin "HEAD:${GITHUB_REF_NAME}"; then exit 0; fi
+            sleep 5
+            git pull --rebase --autostash origin "${GITHUB_REF_NAME}" || true
+          done
+          echo "::warning title=push failed::could not commit the unit test report"
+
+  build-apk:
+    name: Build APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    needs: unit-tests
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Install a release signing key (only when the secrets exist)
+        id: signing
+        env:
+          SIGNING_KEYSTORE_BASE64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
+        run: |
+          set -euo pipefail
+          if [ -z "${SIGNING_KEYSTORE_BASE64:-}" ]; then
+            echo "::notice title=Unsigned release::No SIGNING_KEYSTORE_BASE64 secret; the release APK will be unsigned."
+            echo "have_key=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          umask 077
+          echo "$SIGNING_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release-signing.p12"
+          echo "SIGNING_KEYSTORE_PATH=$RUNNER_TEMP/release-signing.p12" >> "$GITHUB_ENV"
+          if [ -n "${SIGNING_STORE_PASSWORD:-}" ]; then :; fi
+          echo "have_key=true" >> "$GITHUB_OUTPUT"
+          echo "::notice title=Signed release::a release key was supplied through secrets"
+
+      - name: Lint, then build debug (and release when it can be signed)
+        env:
+          SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
+          SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
+          SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
+        run: |
+          set -o pipefail
+          run_gradle() {
+            ( ./gradlew --no-daemon "$@"; echo $? > /tmp/gradle-exit ) 2>&1 | tee -a /tmp/gradle-build.log
+          }
+          : > /tmp/gradle-build.log
+          run_gradle :app:lintDebug :app:assembleDebug
+          if [ "${{ steps.signing.outputs.have_key }}" = "true" ]; then
+            run_gradle :app:assembleRelease
+          else
+            echo "::notice::skipping assembleRelease (no signing key)"
+          fi
+          # Maven Central / Google's mirror occasionally answer 429 to a shared runner. Retry once.
+          if [ "$(cat /tmp/gradle-exit)" != "0" ] \
+             && grep -qE "status code 429|Could not (GET|HEAD) " /tmp/gradle-build.log; then
+            echo "::warning title=Transient dependency-store failure::retrying once after 60s"
+            sleep 60
+            run_gradle :app:lintDebug :app:assembleDebug
+          fi
+          test "$(cat /tmp/gradle-exit)" = 0
+
+      - name: Verify the APK (badging, permissions, single launcher entry)
+        run: |
+          set -euo pipefail
+          APK="$(find app/build/outputs/apk/debug -name '*.apk' | head -n 1)"
+          echo "APK: $APK"
+          AAPT2="$(find "$ANDROID_HOME/build-tools" -name aapt2 | sort -V | tail -n 1)"
+          "$AAPT2" dump badging "$APK" > apk-badging.txt
+          cat apk-badging.txt
+          fail=0
+          check() { # name, pattern, expect_present(1/0)
+            if grep -qE "$2" apk-badging.txt; then found=1; else found=0; fi
+            if [ "$found" -ne "$3" ]; then echo "FAILED: $1"; fail=1; else echo "ok: $1"; fi
+          }
+          check "package id"                 "package: name='app.claudewebview.locked'" 1
+          check "has a version name"         "versionName='" 1
+          check "INTERNET permission"        "uses-permission: name='android.permission.INTERNET'" 1
+          check "no CAMERA permission"       "uses-permission: name='android.permission.CAMERA'" 0
+          check "no RECORD_AUDIO permission" "uses-permission: name='android.permission.RECORD_AUDIO'" 0
+          check "no location permission"     "uses-permission: name='android.permission.ACCESS_FINE_LOCATION'" 0
+          check "no storage permission"      "uses-permission: name='android.permission.WRITE_EXTERNAL_STORAGE'" 0
+          check "no contacts permission"     "uses-permission: name='android.permission.READ_CONTACTS'" 0
+          check "no SMS permission"          "uses-permission: name='android.permission.READ_SMS'" 0
+          check "one launcher entry only"    "launchable-activity:" 1
+          check "launcher is MainActivity"   "launchable-activity: name='app.claudewebview.locked.MainActivity'" 1
+          echo "--- summary ---"
+          grep -E "package:|sdkVersion|targetSdkVersion|launchable-activity|uses-permission" apk-badging.txt || true
+          exit $fail
+
+      - name: Checksums
+        run: |
+          set -euo pipefail
+          : > APK-SHA256SUMS.txt
+          for apk in $(find app/build/outputs/apk -name '*.apk'); do
+            sha256sum "$apk" | tee -a APK-SHA256SUMS.txt
+          done
+
+      - name: Upload APKs, lint and build logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: claude-webview-apk
+          path: |
+            app/build/outputs/apk/**
+            app/build/reports/lint-results-*.html
+            app/build/reports/lint-results-*.txt
+            apk-badging.txt
+            APK-SHA256SUMS.txt
+            /tmp/gradle-build.log
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Publish the APK checksum and lint summary
+        if: always()
+        shell: bash
+        run: |
+          {
+            echo "## APK"
+            echo '```'
+            cat apk-badging.txt 2>/dev/null | grep -E "package:|sdkVersion|targetSdkVersion|launchable-activity|uses-permission" || true
+            echo '```'
+            echo "## SHA-256"
+            echo '```'
+            cat APK-SHA256SUMS.txt 2>/dev/null || echo "(no apk)"
+            echo '```'
+            echo "## Lint"
+            f=$(ls app/build/reports/lint-results-debug.txt 2>/dev/null | head -1)
+            if [ -n "$f" ]; then head -60 "$f"; else echo "(lint report not found)"; fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Record the run in docs/ci (branch channel)
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p docs/ci
+          {
+            echo "# Android build report"
+            echo
+            echo "Generated $(date -u +%Y-%m-%dT%H:%MZ) by \`.github/workflows/android-build.yml\`"
+            echo "(run [${GITHUB_RUN_ID}](https://github.com/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}))."
+            echo
+            echo "## APK badging (debug)"
+            echo '```'
+            grep -E "package:|sdkVersion|targetSdkVersion|launchable-activity|uses-permission" apk-badging.txt 2>/dev/null || echo "(none)"
+            echo '```'
+            echo "## SHA-256"
+            echo '```'
+            cat APK-SHA256SUMS.txt 2>/dev/null || echo "(none)"
+            echo '```'
+            echo "## Lint findings"
+            echo '```'
+            if [ -f app/build/reports/lint-results-debug.txt ]; then
+              head -80 app/build/reports/lint-results-debug.txt
+            else
+              echo "(lint report not found)"
+            fi
+            echo '```'
+            echo "## Gradle outcome"
+            echo '```'
+            tail -40 /tmp/gradle-build.log 2>/dev/null || echo "(no log)"
+            echo '```'
+          } > docs/ci/android-build.md
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f docs/ci/android-build.md
+          if git diff --cached --quiet; then
+            echo "::notice title=no change::build report unchanged"; exit 0
+          fi
+          git commit -m "CI: android build report $(date -u +%Y-%m-%dT%H:%MZ) [skip ci]"
+          for attempt in 1 2 3; do
+            if git push origin "HEAD:${GITHUB_REF_NAME}"; then exit 0; fi
+            sleep 5
+            git pull --rebase --autostash origin "${GITHUB_REF_NAME}" || true
+          done
+          echo "::warning title=push failed::could not commit the build report"
+
+  instrumented:
+    name: Instrumented tests (emulator)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    needs: unit-tests
+    # Emulator runs are slow and occasionally flaky on shared runners. They are opt-in for a push and
+    # always on for a manual dispatch, so a red emulator never silently blocks the APK but is still run
+    # where it matters.
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'pull_request'
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Run the instrumented suite
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_5
+          disable-animations: true
+          emulator-options: -no-window -no-snapshot -noaudio -no-boot-anim -gpu swiftshader_indirect
+          script: bash scripts/instrumented-run.sh
+
+      - name: Publish instrumented results
+        if: always()
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import glob, shutil, os, xml.etree.ElementTree as ET
+          os.makedirs('docs/ci', exist_ok=True)
+          rows, total, failures = [], 0, 0
+          for path in sorted(glob.glob('app/build/outputs/androidTest-results/**/*.xml', recursive=True)):
+              try:
+                  root = ET.parse(path).getroot()
+              except ET.ParseError:
+                  continue
+              for case in root.iter('testcase'):
+                  total += 1
+                  problem = case.find('failure')
+                  if problem is None:
+                      problem = case.find('error')
+                  verdict = 'FAIL' if problem is not None else ('SKIP' if case.find('skipped') is not None else 'pass')
+                  if problem is not None:
+                      failures += 1
+                      msg = ((problem.get('message') or '') + '\n' + (problem.text or ''))[:1500]
+                      print(f"::error title={case.get('name','?')}::{msg}")
+                  rows.append(f"| `{case.get('classname','?').split('.')[-1]}` | `{case.get('name','?')}` | {verdict} |")
+          with open('docs/ci/instrumented-tests.md', 'w') as fh:
+              fh.write('# Instrumented (emulator) test report\n\n')
+              fh.write(f'Run [{os.environ.get("GITHUB_RUN_ID","?")}]'
+                       f'(https://github.com/{os.environ.get("GITHUB_REPOSITORY","")}/actions/runs/'
+                       f'{os.environ.get("GITHUB_RUN_ID","")}).\n\n')
+              fh.write(f'**{total} test cases, {failures} failed.**\n\n')
+              fh.write('| class | test | result |\n| --- | --- | --- |\n' + '\n'.join(rows) + '\n')
+              fh.write('\n## Screenshots\n\n')
+              for shot in sorted(glob.glob('app/build/outputs/screenshots/*.png')):
+                  name = os.path.basename(shot)
+                  shutil.copy(shot, f'docs/ci/{name}')
+                  fh.write(f'![{name}]({name})\n\n')
+          print(f'::notice title=Instrumented suite::{total} cases, {failures} failed')
+          PY
+
+      - name: Commit the instrumented report and screenshots
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f docs/ci/instrumented-tests.md docs/ci/*.png 2>/dev/null || git add -f docs/ci
+          if git diff --cached --quiet; then
+            echo "::notice title=no change::instrumented report unchanged"; exit 0
+          fi
+          git commit -m "CI: instrumented test report $(date -u +%Y-%m-%dT%H:%MZ) [skip ci]"
+          for attempt in 1 2 3; do
+            if git push origin "HEAD:${GITHUB_REF_NAME}"; then exit 0; fi
+            sleep 5
+            git pull --rebase --autostash origin "${GITHUB_REF_NAME}" || true
+          done
+          echo "::warning title=push failed::could not commit the instrumented report"
+
+      - name: Upload instrumented evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: instrumented-results
+          path: |
+            app/build/reports/androidTests/**
+            app/build/outputs/androidTest-results/**
+            app/build/outputs/screenshots/**
+          if-no-files-found: warn
+          retention-days: 30

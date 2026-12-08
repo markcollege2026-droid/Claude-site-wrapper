@@ -210,7 +210,7 @@ public final class PolicyMetrics {
     }
 
     /** Host of a URL without using android.net.Uri (pure Java, JVM-testable). */
-    static String hostOf(String url) {
+    public static String hostOf(String url) {
         if (url == null) {
             return "";
         }
@@ -240,7 +240,7 @@ public final class PolicyMetrics {
     }
 
     /** Path of a URL (no query, no fragment), truncated. */
-    static String pathOf(String url) {
+    public static String pathOf(String url) {
         if (url == null || url.isEmpty()) {
             return "";
         }
