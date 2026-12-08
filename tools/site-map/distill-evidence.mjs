@@ -250,10 +250,7 @@ function main() {
     if (f.firstPartyApiCalls.length) for (const a of f.firstPartyApiCalls) c.push(`  - first-party API: \`${a.slice(0, 220)}\``);
     if (f.failedNonFirstPartyAssets.length) c.push(`- failed third-party/asset reqs: ${f.failedNonFirstPartyAssets.join(' | ').slice(0, 500)}`);
   }
-  c.push('', '## Network / CSP / outbound hosts (rotating hCaptcha hosts grouped)', '| Host | Roles | Types | Status | Flows | CSP | Sample paths |', '|---|---|---|---|---|---|---|');
-  for (const h of core.networkHosts) {
-    c.push(`| \`${h.host}\`${h.rotatingCount ? ` (${h.rotatingCount} observed)` : ''} | ${(h.observedRoles || []).join(', ') || '—'} | ${(h.resourceTypes || []).join(', ') || '—'} | ${(h.statuses || []).join(', ') || '—'} | ${(h.flows || []).map((x) => x.split(':')[0]).filter((v, i, a) => a.indexOf(v) === i).join(', ')} | ${(h.cspMentions || []).slice(0, 4).join('; ') || '—'} | ${(h.samplePaths || []).slice(0, 2).join(' ; ') || '—'} |`);
-  }
+  c.push('', `Network/CSP host matrix: see \`evidence-hosts.md\` / Check Run \`claude-evidence-hosts\` (${core.networkHosts.length} entries).`);
   c.push('', '## Google sign-in popup & third-party requests', '| Flow | Host | Type | Status | Path | Query keys | Initiator |', '|---|---|---|---|---|---|---|');
   for (const r of core.googlePopupRequests) {
     c.push(`| ${r.flow} | \`${r.host}\` | ${r.type} | ${r.status ?? '?'} | \`${r.path}\` | ${r.queryKeys.slice(0, 8).join(',') || '—'} | ${r.initiatorFrame || '—'} |`);
@@ -282,6 +279,16 @@ function main() {
   }
   writeFileSync(path.join(outDir, 'evidence-core.md'), c.join('\n'));
 
+  const hm = [];
+  hm.push('# Sanitized claude.ai network / CSP / outbound host matrix', '');
+  hm.push(`- Run: ${runUrl || 'local'} · SHA: \`${headSha || 'local'}\` · generated: ${core.provenance.generatedAt}`);
+  hm.push('- Rotating `<10..16 hex>.w.hcaptcha.com` hosts are grouped into one row; values are never collected.');
+  hm.push('', '| Host | Roles | Types | Status | Flows | CSP | Sample paths |', '|---|---|---|---|---|---|---|');
+  for (const h of core.networkHosts) {
+    hm.push(`| \`${h.host}\`${h.rotatingCount ? ` (${h.rotatingCount} observed)` : ''} | ${(h.observedRoles || []).join(', ') || '—'} | ${(h.resourceTypes || []).join(', ') || '—'} | ${(h.statuses || []).join(', ') || '—'} | ${(h.flows || []).map((x) => x.split(':')[0]).filter((v, i, a) => a.indexOf(v) === i).join(', ')} | ${(h.cspMentions || []).slice(0, 4).join('; ') || '—'} | ${(h.samplePaths || []).slice(0, 2).join(' ; ') || '—'} |`);
+  }
+  writeFileSync(path.join(outDir, 'evidence-hosts.md'), hm.join('\n'));
+
   // Markdown: bundles
   const b = [];
   b.push('# Sanitized claude.ai first-party JS bundle evidence', '');
@@ -300,7 +307,7 @@ function main() {
   }
   writeFileSync(path.join(outDir, 'evidence-bundles.md'), b.join('\n'));
 
-  console.log(`distilled: core.md=${c.join('\n').length} chars, bundles.md=${b.join('\n').length} chars, networkHosts=${core.networkHosts.length}, domains=${bundleEvidence.plausibleDomainLiterals.length}, routes=${bundleEvidence.apiRoutes.length}`);
+  console.log(`distilled: core.md=${c.join('\n').length} chars, hosts.md=${hm.join('\n').length} chars, bundles.md=${b.join('\n').length} chars, networkHosts=${core.networkHosts.length}, domains=${bundleEvidence.plausibleDomainLiterals.length}, routes=${bundleEvidence.apiRoutes.length}`);
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

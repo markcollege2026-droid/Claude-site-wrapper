@@ -133,6 +133,17 @@ jobs:
           CHECK_SUMMARY_FILE: out/evidence-core.md
         run: node ../../tools/ci/publish-check-run.mjs
 
+      - name: Publish distilled host matrix
+        if: ${{ steps.mapper.outputs.produced == 'true' && success() }}
+        working-directory: tools/site-map
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          CHECK_NAME: claude-evidence-hosts
+          CHECK_TITLE: Sanitized claude.ai network / CSP / outbound host matrix
+          CHECK_CONCLUSION: success
+          CHECK_SUMMARY_FILE: out/evidence-hosts.md
+        run: node ../../tools/ci/publish-check-run.mjs
+
       - name: Publish distilled JS bundle evidence
         if: ${{ steps.mapper.outputs.produced == 'true' && success() }}
         working-directory: tools/site-map
