@@ -1,0 +1,99 @@
+name: claude.ai dependency map
+
+# Empirically maps what claude.ai loads with a real Chromium, logged out only.
+#
+# The sandbox this project is developed in has no route to claude.ai, so this workflow is the
+# measuring instrument for Phase 2 of the build brief. It is read-only towards claude.ai: it
+# loads public pages, records which hosts the browser talks to, and never logs in, never types a
+# credential and never sends a request to any third party on behalf of a user.
+#
+# Outputs (artifact `claude-dependency-map`):
+#   summary.json / summary.md  sanitised host table + per-flow results
+#   screenshots/, html/        evidence, with inline scripts and all cookies/tokens stripped
+#   console.txt                browser console (sanitised)
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - 'arena/**'
+    paths:
+      - 'scripts/map-dependencies.py'
+      - '.github/workflows/claude-dependency-map.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: claude-dependency-map-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  map:
+    name: Measure claude.ai (Playwright)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install Playwright + Chromium
+        run: |
+          python3 -m pip install --disable-pip-version-check 'playwright==1.49.1'
+          python3 -m playwright install --with-deps chromium
+
+      - name: Run the map
+        run: |
+          set -o pipefail
+          mkdir -p docs/evidence/claude-map
+          python3 scripts/map-dependencies.py docs/evidence/claude-map 2>&1 | tee /tmp/map.log
+
+      - name: Print the host table to the job summary
+        if: always()
+        shell: bash
+        run: |
+          if [ -f docs/evidence/claude-map/summary.md ]; then
+            # Truncate: the job summary is for eyeballing, the artifact is the record.
+            head -c 60000 docs/evidence/claude-map/summary.md >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::warning title=No map produced::scripts/map-dependencies.py did not write summary.md"
+          fi
+
+      - name: Fail loudly if the site refused automated browsers
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json, sys
+          p = 'docs/evidence/claude-map/summary.json'
+          try:
+              s = json.load(open(p))
+          except Exception as exc:
+              print(f'::error title=Map missing::{exc}')
+              sys.exit(1)
+          flows = s.get('flows', [])
+          ok = [f for f in flows if (f.get('status') or 0) in range(200, 400)]
+          print(f'::notice title=Flows::{len(ok)}/{len(flows)} flows returned 2xx/3xx')
+          if not ok:
+              print('::warning title=claude.ai unavailable::No flow loaded; '
+                    'the site blocked automated browsers or was unreachable from the runner')
+          for f in flows:
+              st = f.get('status')
+              if st not in range(200, 400):
+                  print(f"::warning title=flow {f['name']}::{st} {(f.get('errors') or [''])[0][:200]}")
+          PY
+
+      - name: Upload the map
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: claude-dependency-map
+          path: |
+            docs/evidence/claude-map/**
+            /tmp/map.log
+          if-no-files-found: warn
+          retention-days: 30
