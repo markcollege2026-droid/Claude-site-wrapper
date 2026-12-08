@@ -1,21 +1,21 @@
 # JVM unit test report
 
-Generated 2026-12-08T20:58Z by `.github/workflows/android-build.yml` (run [48159628383](https://github.com/markcollege2026-droid/Claude-site-wrapper/actions/runs/48159628383)).
+Generated 2026-12-08T21:00Z by `.github/workflows/android-build.yml` (run [48160028411](https://github.com/markcollege2026-droid/Claude-site-wrapper/actions/runs/48160028411)).
 
-**70 test cases, 8 failed.**
+**70 test cases, 2 failed.**
 
 | class | test | result |
 | --- | --- | --- |
-| `ManifestPolicyTest` | `networkSecurityConfigIsStrict` | FAIL |
+| `ManifestPolicyTest` | `networkSecurityConfigIsStrict` | pass |
 | `ManifestPolicyTest` | `gradleConfigurationKeepsTheSecurityPosture` | pass |
 | `ManifestPolicyTest` | `manifestIsLockedDown` | pass |
-| `ManifestPolicyTest` | `manifestHasNoDeepLinksAndNoQueries` | FAIL |
+| `ManifestPolicyTest` | `manifestHasNoDeepLinksAndNoQueries` | pass |
 | `ManifestPolicyTest` | `manifestRequestsOnlyNetworkPermissions` | pass |
 | `ManifestPolicyTest` | `networkSecurityConfigDocumentsTheSameHostsAsThePolicy` | FAIL |
 | `ManifestPolicyTest` | `noKeystoreIsCommitted` | pass |
 | `SourceInvariantsTest` | `everyWebViewIsCreatedThroughTheHardenedFactory` | pass |
 | `SourceInvariantsTest` | `incomingIntentsAreNeverUsedAsNavigation` | pass |
-| `SourceInvariantsTest` | `certificateErrorsCanNeverBeBypassed` | FAIL |
+| `SourceInvariantsTest` | `certificateErrorsCanNeverBeBypassed` | pass |
 | `SourceInvariantsTest` | `noJavaToJavaScriptBridgeAnywhere` | pass |
 | `SourceInvariantsTest` | `externalActivityStartsAreGatedByTheOneFlag` | pass |
 | `SourceInvariantsTest` | `exactlyOneLoadUrlInTheActivity` | pass |
@@ -53,17 +53,17 @@ Generated 2026-12-08T20:58Z by `.github/workflows/android-build.yml` (run [48159
 | `PolicyMetricsTest` | `reportIsEmptyButValidWithNoActivity` | pass |
 | `UrlPolicyTest` | `refusesEmptyAndNullInput` | pass |
 | `UrlPolicyTest` | `tunnelOnlyOpensAllowListedHostsOnTheDefaultPort` | pass |
-| `UrlPolicyTest` | `refusesUserinfoTricks` | FAIL |
+| `UrlPolicyTest` | `refusesUserinfoTricks` | pass |
 | `UrlPolicyTest` | `refusesBackslashAmbiguity` | pass |
 | `UrlPolicyTest` | `handoffHostIsNeverLoadedByTheWebView` | pass |
 | `UrlPolicyTest` | `allowsAuthPagesOnlyInTheAuthWindow` | pass |
 | `UrlPolicyTest` | `policyConfigRefusesDuplicatesAndAnUnusableStartPage` | pass |
-| `UrlPolicyTest` | `refusesControlCharactersEverywhere` | FAIL |
+| `UrlPolicyTest` | `refusesControlCharactersEverywhere` | pass |
 | `UrlPolicyTest` | `pathIsTakenFromTheRawUrlNotTheQuery` | pass |
 | `UrlPolicyTest` | `blobUrlsRequireAnAllowListedOrigin` | pass |
 | `UrlPolicyTest` | `neverThrowsAndNeverReturnsNull` | pass |
 | `UrlPolicyTest` | `refusesEveryNonHttpsSchemeForDocuments` | pass |
-| `UrlPolicyTest` | `removesTabsAndNewlinesLikeTheWhatwgParserThenJudgesTheResult` | FAIL |
+| `UrlPolicyTest` | `removesTabsAndNewlinesLikeTheWhatwgParserThenJudgesTheResult` | pass |
 | `UrlPolicyTest` | `refusesNonStandardPortsAndIpLiterals` | pass |
 | `UrlPolicyTest` | `assetHostMayServeSubresourcesAndFramesButNeverBeAPage` | pass |
 | `UrlPolicyTest` | `hostCanonicalisationIsStrict` | pass |
