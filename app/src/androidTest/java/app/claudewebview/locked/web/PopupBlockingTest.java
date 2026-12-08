@@ -235,7 +235,7 @@ public class PopupBlockingTest {
 
                 // A frame the sign-in page needs: allowed as an embedded document, never routed elsewhere.
                 assertFalse(client.shouldOverrideUrlLoading(popup, FakeWebResourceRequest.subframe(
-                        "https://www.google.com/recaptcha/enterprise/anchor?ar=1&k=x")));
+                        "https://apis.google.com/js/platform.js")));
                 assertFalse(client.shouldOverrideUrlLoading(popup, FakeWebResourceRequest.subframe(
                         "https://ssl.gstatic.com/accounts/gsi/iframe.html")));
             }

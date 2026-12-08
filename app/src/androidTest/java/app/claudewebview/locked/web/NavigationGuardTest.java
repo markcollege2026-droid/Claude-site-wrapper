@@ -99,9 +99,9 @@ public class NavigationGuardTest {
      */
     @Test
     public void allowsWidgetIframesThatAPageNeedsToRender() {
-        assertFalse("the reCAPTCHA anchor frame must be allowed to render",
+        assertFalse("the Turnstile widget script must be allowed to render",
                 client.shouldOverrideUrlLoading(webView, FakeWebResourceRequest.subframe(
-                        "https://www.google.com/recaptcha/enterprise/anchor?ar=1&k=6LeTGMcsAAAAA")));
+                        "https://challenges.cloudflare.com/turnstile/v0/api.js")));
         assertFalse("a Google identity frame must be allowed to render",
                 client.shouldOverrideUrlLoading(webView, FakeWebResourceRequest.subframe(
                         "https://www.gstatic.com/accounts/gsi/iframe.html")));
@@ -235,11 +235,11 @@ public class NavigationGuardTest {
                 <html><body>
                   <aside data-sidebar="sidebar" style="overflow:hidden;height:320px;display:flex;flex-direction:column;">
                     <nav data-sidebar="header">
-                      <a id="nav-agent" href="/agent">Agent</a>
+                      <a id="nav-agent" href="/projects">Projects</a>
                     </nav>
                     <div id="agent-promo" style="height:260px;">
-                      <h4>Try Agent Mode</h4>
-                      <p>Build and test full apps in a sandbox.</p>
+                      <h4>Upgrade to Claude Pro</h4>
+                      <p>Get more usage and priority access when you need it.</p>
                       <button id="dismiss-agent" aria-label="Dismiss" onclick="window.__dismissedAgent = true;">×</button>
                     </div>
                     <div id="chat-list" data-sidebar="content" style="display:flex;flex-direction:column;overflow:hidden;min-height:0;flex:1;">

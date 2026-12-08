@@ -90,9 +90,9 @@ public class ConnectorWindowTest {
                 "https://api.notion.com/v1/oauth/authorize?client_id=claude",
                 "https://app.notion.com/install-integration?client_id=claude",
                 "https://linear.app/oauth/authorize?client_id=claude",
-                "https://api.supabase.com/v1/oauth/authorize?client_id=claude",
-                "https://vercel.com/oauth/authorize?client_id=claude",
-                "https://www.dropbox.com/oauth2/authorize?client_id=claude",
+                "https://slack.com/oauth/v2/authorize?client_id=claude",
+                "https://gitlab.com/oauth/authorize?client_id=claude",
+                "https://sentry.io/oauth/authorize?client_id=claude",
                 "https://accounts.google.com/o/oauth2/v2/auth?client_id=claude",
         };
         for (final String url : urls) {
@@ -126,9 +126,9 @@ public class ConnectorWindowTest {
                 assertTrue("the main view must refuse a Notion consent page",
                         client.shouldOverrideUrlLoading(view, FakeWebResourceRequest.navigation(
                                 "https://app.notion.com/install-integration?client_id=claude")));
-                assertTrue("the main view must refuse a Dropbox consent page",
+                assertTrue("the main view must refuse a Sentry consent page",
                         client.shouldOverrideUrlLoading(view, FakeWebResourceRequest.navigation(
-                                "https://www.dropbox.com/oauth2/authorize?client_id=claude")));
+                                "https://sentry.io/oauth/authorize?client_id=claude")));
                 assertNull("the main view must not load any of them", host.lastLoadedUrl);
                 assertNotNull("a refused document must be answered",
                         client.shouldInterceptRequest(view, FakeWebResourceRequest.navigation(
@@ -141,7 +141,7 @@ public class ConnectorWindowTest {
         for (String url : new String[]{
                 "https://github.com/login/oauth/authorize?client_id=claude",
                 "https://app.notion.com/install-integration?client_id=claude",
-                "https://www.dropbox.com/oauth2/authorize?client_id=claude"}) {
+                "https://sentry.io/oauth/authorize?client_id=claude"}) {
             assertTrue("main view must report the refusal: " + url,
                     host.events().contains("navigation blocked " + url));
         }
