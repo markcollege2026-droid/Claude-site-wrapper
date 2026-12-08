@@ -1,7 +1,7 @@
 # Android build report
 
-Generated 2026-12-08T23:10Z by `.github/workflows/android-build.yml`
-(run [48183577508](https://github.com/markcollege2026-droid/Claude-site-wrapper/actions/runs/48183577508)).
+Generated 2026-12-08T23:20Z by `.github/workflows/android-build.yml`
+(run [48185203543](https://github.com/markcollege2026-droid/Claude-site-wrapper/actions/runs/48185203543)).
 
 ## APK badging (debug)
 ```
@@ -13,7 +13,7 @@ launchable-activity: name='app.claudewebview.locked.MainActivity'  label='' icon
 ```
 ## SHA-256
 ```
-6e8b6d6d61a27ab7be079055c5e4bbf2c3fc7366807addee1e47caebe6e99234  app/build/outputs/apk/debug/app-debug.apk
+8c27269db0fefbb2391ab8ae1f1c6e4ed31f57aa1ff738932f6e4a3eb19c0c88  app/build/outputs/apk/debug/app-debug.apk
 ```
 ## Lint findings
 ```
@@ -100,12 +100,9 @@ swiperefreshlayout = "1.1.0"
 ```
 ## Gradle outcome
 ```
-> Task :app:mergeDebugJniLibFolders
-> Task :app:processDebugManifestForPackage
-> Task :app:checkDebugDuplicateClasses
-> Task :app:mergeDebugJavaResource
+> Task :app:processDebugJavaRes NO-SOURCE
 > Task :app:processDebugResources
-> Task :app:mergeExtDexDebug
+> Task :app:mergeDebugJavaResource
 
 > Task :app:compileDebugJavaWithJavac
 Note: Some input files use or override a deprecated API.
@@ -116,28 +113,31 @@ Note: Recompile with -Xlint:deprecation for details.
 > Task :app:generateDebugAndroidTestLintModel
 > Task :app:generateDebugUnitTestLintModel
 > Task :app:dexBuilderDebug
+> Task :app:lintAnalyzeDebugUnitTest
+> Task :app:lintAnalyzeDebugAndroidTest
 > Task :app:mergeDebugGlobalSynthetics
-> Task :app:mergeLibDexDebug
-> Task :app:mergeProjectDexDebug
+> Task :app:mergeDebugJniLibFolders
+> Task :app:checkDebugDuplicateClasses
 > Task :app:mergeDebugNativeLibs NO-SOURCE
+> Task :app:mergeLibDexDebug
 > Task :app:stripDebugDebugSymbols NO-SOURCE
+> Task :app:mergeProjectDexDebug
+> Task :app:mergeExtDexDebug
+> Task :app:lintAnalyzeDebug
 > Task :app:validateSigningDebug
 > Task :app:writeDebugAppMetadata
 > Task :app:writeDebugSigningConfigVersions
-> Task :app:packageDebug
-> Task :app:createDebugApkListingFileRedirect
-> Task :app:assembleDebug
-> Task :app:lintAnalyzeDebugAndroidTest
-> Task :app:lintAnalyzeDebugUnitTest
-> Task :app:lintAnalyzeDebug
 
 > Task :app:lintReportDebug
 Wrote HTML report to file:///home/runner/work/Claude-site-wrapper/Claude-site-wrapper/app/build/reports/lint-results-debug.html
 
 > Task :app:lintDebug
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_2-1796771363288.json
+> Task :app:packageDebug
+> Task :app:createDebugApkListingFileRedirect
+> Task :app:assembleDebug
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_2-1796771937932.json
 [Incubating] Problems report is available at: file:///home/runner/work/Claude-site-wrapper/Claude-site-wrapper/build/reports/problems/problems-report.html
 
-BUILD SUCCESSFUL in 1m 43s
+BUILD SUCCESSFUL in 1m 34s
 44 actionable tasks: 43 executed, 1 from cache
 ```
