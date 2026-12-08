@@ -49,7 +49,7 @@ app/src/main/java/app/claudewebview/locked/
   web/                       CloudWebViewClient, CloudWebChromeClient, PopupRouterClient, EgressGuard,
                              WebViewHardening, PageFixes, BlockedResponses, GuardHost
   ui/                        AuthWindow, StatusOverlay, PullToRefreshFrame
-app/src/test/java/…          70 JVM tests (policy, look-alikes, userinfo, schemes, redirects, proxy,
+app/src/test/java/…          71 JVM tests (policy, look-alikes, userinfo, schemes, redirects, proxy,
                              manifest/build invariants, injected-script safety)
 app/src/androidTest/java/…   instrumented: guard installed, settings, live load, refusal, scroll report
 docs/                        reference analysis, flaws, dependency map, blockers, manual QA, evidence
