@@ -175,9 +175,9 @@ jobs:
           fi
           git commit -m "CI: unit test report $(date -u +%Y-%m-%dT%H:%MZ) [skip ci]"
           for attempt in 1 2 3; do
-            if git push origin "HEAD:${GITHUB_REF_NAME}"; then exit 0; fi
+            BRANCH="${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}"; if git push origin "HEAD:${BRANCH}"; then exit 0; fi
             sleep 5
-            git pull --rebase --autostash origin "${GITHUB_REF_NAME}" || true
+            git pull --rebase --autostash origin "${BRANCH}" || true
           done
           echo "::warning title=push failed::could not commit the unit test report"
 
@@ -363,9 +363,9 @@ jobs:
           fi
           git commit -m "CI: android build report $(date -u +%Y-%m-%dT%H:%MZ) [skip ci]"
           for attempt in 1 2 3; do
-            if git push origin "HEAD:${GITHUB_REF_NAME}"; then exit 0; fi
+            BRANCH="${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}"; if git push origin "HEAD:${BRANCH}"; then exit 0; fi
             sleep 5
-            git pull --rebase --autostash origin "${GITHUB_REF_NAME}" || true
+            git pull --rebase --autostash origin "${BRANCH}" || true
           done
           echo "::warning title=push failed::could not commit the build report"
 
@@ -374,10 +374,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     needs: unit-tests
-    # Emulator runs are slow and occasionally flaky on shared runners. They are opt-in for a push and
-    # always on for a manual dispatch, so a red emulator never silently blocks the APK but is still run
-    # where it matters.
-    if: github.event_name == 'workflow_dispatch' || github.event_name == 'pull_request'
+    # Emulator runs are slow and occasionally flaky on shared runners, so they run on the branches that
+    # matter (main and arena/**) and on a manual dispatch - not on every pull request. That is also what
+    # makes the reporting work: on a `pull_request` event `github.ref` is `refs/pull/N/merge`, which cannot
+    # be pushed back to, and this job's reports have to reach the branch to be readable at all.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'push' &&
+       (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/arena/')))
     permissions:
       contents: write
     steps:
@@ -433,9 +437,9 @@ jobs:
           git diff --cached --quiet && { echo "::notice::compile log unchanged"; exit 0; }
           git commit -m "CI: androidTest compile log $(date -u +%Y-%m-%dT%H:%MZ) [skip ci]" || true
           for attempt in 1 2 3; do
-            if git push origin "HEAD:${GITHUB_REF_NAME}"; then exit 0; fi
+            BRANCH="${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}"; if git push origin "HEAD:${BRANCH}"; then exit 0; fi
             sleep 5
-            git pull --rebase --autostash origin "${GITHUB_REF_NAME}" || true
+            git pull --rebase --autostash origin "${BRANCH}" || true
           done
           echo "::warning title=push failed::could not commit the compile log"
 
@@ -491,9 +495,9 @@ jobs:
           fi
           git commit -m "CI: instrumented test report $(date -u +%Y-%m-%dT%H:%MZ) [skip ci]"
           for attempt in 1 2 3; do
-            if git push origin "HEAD:${GITHUB_REF_NAME}"; then exit 0; fi
+            BRANCH="${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}"; if git push origin "HEAD:${BRANCH}"; then exit 0; fi
             sleep 5
-            git pull --rebase --autostash origin "${GITHUB_REF_NAME}" || true
+            git pull --rebase --autostash origin "${BRANCH}" || true
           done
           echo "::warning title=push failed::could not commit the instrumented report"
 
