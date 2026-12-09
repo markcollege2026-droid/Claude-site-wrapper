@@ -40,21 +40,27 @@ let tests = 0, failures = 0, errors = 0, skipped = 0, suites = 0;
 const failedCases = [];
 for (const f of junitFiles) {
   const xml = readFileSync(f, 'utf8');
-  const m = xml.match(/<testsuite\b[^>]*\btests="(\d+)"[^>]*\bfailures="(\d+)"[^>]*\berrors="(\d+)"[^>]*\bskipped="(\d+)"/) ||
-    xml.match(/<testsuite\b[^>]*>/);
+  // Attribute order varies across JUnit writers; \b excludes <testsuites>.
+  const m = xml.match(/<testsuite\b[^>]*>/);
   if (!m) continue;
   const attr = (tag, k) => Number((tag.match(new RegExp(`\\b${k}="(\\d+)"`)) || [])[1] || 0);
   suites++;
-  tests += m.length >= 5 ? +m[1] : attr(m[0], 'tests');
-  failures += m.length >= 5 ? +m[2] : attr(m[0], 'failures');
-  errors += m.length >= 5 ? +m[3] : attr(m[0], 'errors');
-  skipped += m.length >= 5 ? +m[4] : attr(m[0], 'skipped');
-  const caseRe = /<testcase\b[^>]*\bclassname="([^"]+)"[^>]*\bname="([^"]+)"[^>]*>([\s\S]*?)<\/testcase>/g;
-  for (const cm of xml.matchAll(caseRe)) {
-    const fm = cm[3].match(/<(failure|error)\b[^>]*\bmessage="([^"]*)"/) || cm[3].match(/<(failure|error)\b[^>]*>([\s\S]{0,500})/);
+  tests += attr(m[0], 'tests');
+  failures += attr(m[0], 'failures');
+  errors += attr(m[0], 'errors');
+  skipped += attr(m[0], 'skipped');
+  // Parse the opening tag first so self-closing <testcase .../> never swallows the next case's body.
+  for (const cm of xml.matchAll(/<testcase\b([^>]*?)(\/?)>/g)) {
+    const open = cm[1];
+    if (cm[2] === '/') continue; // self-closing: no children, hence no <failure>/<error>
+    const rest = xml.slice(cm.index + cm[0].length);
+    const end = rest.indexOf('</testcase>');
+    const body = end === -1 ? '' : rest.slice(0, end);
+    const strAttr = (k) => (open.match(new RegExp(`\\b${k}="([^"]*)"`)) || [])[1] || 'unknown';
+    const fm = body.match(/<(failure|error)\b[^>]*\bmessage="([^"]*)"/) || body.match(/<(failure|error)\b[^>]*>([\s\S]{0,500})/);
     if (fm && failedCases.length < 25) {
       const firstLine = unescapeXml(fm[2] || '').split('\n').find((l) => l.trim()) || fm[1];
-      failedCases.push(`- \`${unescapeXml(cm[1])}.${unescapeXml(cm[2])}\`: ${redact(firstLine).slice(0, 360)}`);
+      failedCases.push(`- \`${unescapeXml(strAttr('classname'))}.${unescapeXml(strAttr('name'))}\`: ${redact(firstLine).slice(0, 360)}`);
     }
   }
 }
@@ -66,11 +72,13 @@ let lintErrors = 0, lintWarnings = 0;
 const lintTop = [];
 if (existsSync(lintPath)) {
   const xml = readFileSync(lintPath, 'utf8');
-  for (const im of xml.matchAll(/<issue\b([\s\S]*?)\/>/g)) {
+  // Lint <issue ...> wraps child <location .../> elements; stop at the opening tag's '>'.
+  for (const im of xml.matchAll(/<issue\b([^>]*?)\/?>/g)) {
     const attrs = im[1];
     const sev = (attrs.match(/\bseverity="([^"]+)"/) || [])[1] || '';
     if (sev === 'Error' || sev === 'Fatal') lintErrors++;
-    else lintWarnings++;
+    else if (sev === 'Warning') lintWarnings++;
+    else continue; // Informational entries are neither errors nor warnings.
     if (lintTop.length < 20) {
       const id = (attrs.match(/\bid="([^"]+)"/) || [])[1] || 'issue';
       const msg = (attrs.match(/\bmessage="([^"]+)"/) || [])[1] || '';
@@ -100,7 +108,10 @@ const conclusion = gradleOutcome === 'success' && nodeOutcome === 'success' && a
 
 const md = [];
 md.push(`# Android build & policy diagnostics — \`${conclusion.toUpperCase()}\``, '');
-md.push(`- Commit: \`${process.env.GITHUB_SHA || 'local'}\` · Run: ${process.env.GITHUB_SERVER_URL || ''}/${process.env.GITHUB_REPOSITORY || ''}/actions/runs/${process.env.GITHUB_RUN_ID || ''}`);
+const runLine = process.env.GITHUB_RUN_ID && process.env.GITHUB_REPOSITORY
+  ? ` · Run: ${process.env.GITHUB_SERVER_URL || 'https://github.com'}/${process.env.GITHUB_REPOSITORY}/actions/runs/${process.env.GITHUB_RUN_ID}`
+  : '';
+md.push(`- Commit: \`${process.env.GITHUB_SHA || 'local'}\`${runLine}`);
 md.push(`- Toolchain: Gradle 9.9.3 (wrapper JAR + distribution SHA-256 checked) · AGP 9.5.3 · Kotlin 2.4.21 · Temurin 17 · compile/targetSdk 36 · minSdk 26`);
 md.push(`- Signing: ${signingMode}`, '');
 
@@ -122,6 +133,8 @@ if (map) {
 
 if (failedCases.length) md.push('## Failing JVM tests (redacted)', '', ...failedCases, '');
 if (lintTop.length) md.push('## Lint issues (first 20)', '', ...lintTop, '');
+const gradleExcerpt = readOpt('out/gradle-log-excerpt.txt');
+if (gradleExcerpt) md.push('## Gradle failure excerpt (redacted)', '', '```text', redact(gradleExcerpt).slice(0, 18_000), '```', '');
 if (apkInfo) md.push('## APK inspection (`aapt2 dump badging` + `apksigner verify` + SHA-256)', '', '```text', redact(apkInfo).slice(0, 14_000), '```', '');
 if (nodeLog) md.push('## Node checks', '', '```text', redact(nodeLog).slice(-6_000), '```', '');
 md.push('Artifacts: `claude-wrapper-debug-apk` (installable debug APK + badging + SHA256SUMS), `claude-wrapper-verification` (JUnit XML/HTML, Lint HTML/XML/TXT, allowlist JSON + rule/corpus hashes, APK inspection)' +

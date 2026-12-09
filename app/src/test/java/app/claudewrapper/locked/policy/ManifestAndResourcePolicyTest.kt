@@ -101,7 +101,10 @@ class ManifestAndResourcePolicyTest {
 
     @Test
     fun everyXmlStringResourceIsReferencedSomewhereInMainSourcesOrResources() {
-        val strings = parse(RepoLocator.file("app/src/main/res/values/strings.xml")).children("string").mapNotNull { it.attr("name") }
+        val strings = parse(RepoLocator.file("app/src/main/res/values/strings.xml")).children("string")
+            .map { it.getAttribute("name") } // resource `name` is unnamespaced (not android:name)
+            .filter { it.isNotBlank() }
+        assertTrue("Expected string resources to be parsed", strings.size >= 30)
         val mainDir = RepoLocator.file("app/src/main")
         val corpus = mainDir.walkTopDown()
             .filter { it.isFile && it.extension in setOf("kt", "xml") && it.name != "strings.xml" }

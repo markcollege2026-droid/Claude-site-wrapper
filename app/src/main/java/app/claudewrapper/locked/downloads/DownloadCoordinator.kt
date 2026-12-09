@@ -305,9 +305,12 @@ class DownloadCoordinator(
         fun cleanup(deletePart: Boolean, code: String?) {
             activePoll?.let { mainHandler.removeCallbacks(it) }
             activePoll = null
-            if (app.proxyBinding.isReady && navigationGenerationProvider() == generation && !closed.get()) {
-                runCatching {
-                    primaryWebViewProvider().evaluateJavascript("delete window.${slot};true") { }
+            // cleanup() may run on the IO thread after a write failure; WebView calls hop to UI thread.
+            mainHandler.post {
+                if (navigationGenerationProvider() == generation && !closed.get()) {
+                    runCatching {
+                        primaryWebViewProvider().evaluateJavascript("delete window.${slot};true") { }
+                    }
                 }
             }
             io.execute {

@@ -85,12 +85,6 @@ android {
         xmlReport = true
         textReport = true
     }
-
-    testOptions {
-        unitTests.all {
-            it.maxHeapSize = "1024m"
-        }
-    }
 }
 
 kotlin {

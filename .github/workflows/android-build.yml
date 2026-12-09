@@ -134,6 +134,8 @@ jobs:
             node --test tools/site-map/sanitize.test.mjs || exit 11
             echo "== corpus.test.mjs =="
             node --test tools/url-rules/corpus.test.mjs || exit 12
+            echo "== android-summary.test.mjs =="
+            node --test tools/ci/android-summary.test.mjs || exit 15
             echo "== build-dependency-map.mjs --check =="
             node tools/url-rules/build-dependency-map.mjs --check || exit 13
             echo "== verify-artifact.mjs docs/evidence =="
@@ -165,8 +167,26 @@ jobs:
             set +a
           fi
           chmod +x gradlew
-          ./gradlew --no-daemon --stacktrace \
-            :app:lintDebug :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease
+          # Capture full output in RUNNER_TEMP; on failure retain a bounded excerpt for the Check Run
+          # (sandbox/API consumers cannot download raw Actions log archives).
+          set +e
+          ./gradlew --no-daemon --console=plain --stacktrace \
+            :app:lintDebug :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease \
+            > "$RUNNER_TEMP/gradle-build.log" 2>&1
+          rc=$?
+          set -e
+          tail -n 60 "$RUNNER_TEMP/gradle-build.log"
+          if [ "$rc" -ne 0 ]; then
+            {
+              echo "== Gradle exited $rc: first 120 lines =="
+              head -n 120 "$RUNNER_TEMP/gradle-build.log"
+              echo "== Error frames =="
+              grep -nE "FAILURE:|What went wrong|^e: |^> Task .*FAILED|A problem occurred|Could not |Caused by:|error:" -A 8 "$RUNNER_TEMP/gradle-build.log" | head -n 260 || true
+              echo "== Last 160 lines =="
+              tail -n 160 "$RUNNER_TEMP/gradle-build.log"
+            } > out/gradle-log-excerpt.txt
+          fi
+          exit "$rc"
 
       - name: Inspect APK badging, permissions & signatures
         id: apk_inspect
