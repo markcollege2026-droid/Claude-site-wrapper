@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import androidx.core.content.ContextCompat
+import androidx.webkit.ProxyConfig
 import androidx.webkit.ProxyController
 import androidx.webkit.WebViewFeature
 import java.util.concurrent.atomic.AtomicInteger
@@ -64,8 +65,8 @@ class ProxyBinding(
         val controller = ProxyController.getInstance()
         val executor = ContextCompat.getMainExecutor(appContext)
 
-        // Single loopback rule; empty bypass list; no ProxyConfig.addDirect() anywhere.
-        val proxyRule = "127.0.0.1:$port"
+        // Single loopback rule; empty bypass list (Builder default); no ProxyConfig.addDirect() anywhere.
+        val config = ProxyConfig.Builder().addProxyRule("127.0.0.1:$port").build()
         val timeoutTask = Runnable {
             if (gen == generation.get() && state is State.Applying) {
                 val failed = State.Failed("PROXY_BIND_TIMEOUT")
@@ -76,8 +77,7 @@ class ProxyBinding(
 
         try {
             controller.setProxyOverride(
-                proxyRule,
-                emptyList(),
+                config,
                 executor,
                 Runnable {
                     mainHandler.removeCallbacks(timeoutTask)

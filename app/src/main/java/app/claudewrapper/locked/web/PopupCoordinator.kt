@@ -19,6 +19,7 @@ import app.claudewrapper.locked.R
 import app.claudewrapper.locked.WrapperApplication
 import app.claudewrapper.locked.handoff.ExternalHandoffLauncher
 import app.claudewrapper.locked.policy.AllowDecision
+import app.claudewrapper.locked.policy.BackNavigator
 import app.claudewrapper.locked.policy.ClaudeAllowlist
 import app.claudewrapper.locked.policy.ExternalRouteDecider
 import app.claudewrapper.locked.policy.ParsedUrl
@@ -91,7 +92,8 @@ class PopupCoordinator(
         ) ?: return false
 
         val window = createOwnedWindow(state.id, initiallyVisible = false)
-        val transport = WebView.WebViewTransport()
+        // WebViewTransport is a non-static inner class of WebView; construct with a WebView receiver.
+        val transport = window.webView.run { WebViewTransport() }
         transport.webView = window.webView
         resultMsg?.obj = transport
         runCatching { resultMsg?.sendToTarget() }.onFailure {
@@ -240,7 +242,7 @@ class PopupCoordinator(
                     windowId = id,
                     rawUrl = raw,
                     nowMs = SystemClock.elapsedRealtime(),
-                    hasUserGesture = request.hasGesture,
+                    hasUserGesture = request.hasGesture(),
                 )
                 return handleAction(ownedWindow, raw, action)
             }

@@ -131,7 +131,7 @@ class PrimaryWebViewController(
             if (!request.isForMainFrame) {
                 return policy.evaluate(raw, Surface.SUBDOCUMENT).denied
             }
-            return when (val route = external.decide(raw, request.hasGesture)) {
+            return when (val route = external.decide(raw, request.hasGesture())) {
                 is ExternalRouteDecider.Route.LoadInPrimary -> {
                     if (!app.proxyBinding.isReady) {
                         view.stopLoading()

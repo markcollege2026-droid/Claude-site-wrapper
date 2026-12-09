@@ -126,6 +126,11 @@ class WrapperApplication : Application(), Application.ActivityLifecycleCallbacks
         return v
     }
 
+    /** Called after a successful device-credential unlock so the prior background stay no longer counts. */
+    fun markSessionUnlocked() {
+        lastBackgroundedAtMs = 0L
+    }
+
     fun nowMs(): Long = android.os.SystemClock.elapsedRealtime()
 
     override fun onActivityStarted(activity: Activity) {

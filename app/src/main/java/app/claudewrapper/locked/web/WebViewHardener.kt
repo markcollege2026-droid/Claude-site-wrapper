@@ -16,6 +16,7 @@ import android.webkit.WebView
 import androidx.webkit.SafeBrowsingResponseCompat
 import androidx.webkit.WebResourceErrorCompat
 import androidx.webkit.WebViewClientCompat
+import androidx.webkit.WebViewFeature
 import app.claudewrapper.locked.WrapperApplication
 import app.claudewrapper.locked.policy.AllowDecision
 import app.claudewrapper.locked.policy.ClaudeAllowlist
@@ -147,9 +148,14 @@ abstract class PolicyWebViewClient(
         view: WebView,
         request: WebResourceRequest,
         threatType: Int,
-        callback: SafeBrowsingResponseCompat?,
+        callback: SafeBrowsingResponseCompat,
     ) {
-        callback?.backToSafety(false)
+        // WebViewClientCompat declares @NonNull callback; never enable report-to-Safe-Browsing.
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.SAFE_BROWSING_RESPONSE_BACK_TO_SAFETY)) {
+            callback.backToSafety(false)
+        } else if (WebViewFeature.isFeatureSupported(WebViewFeature.SAFE_BROWSING_RESPONSE_SHOW_INTERSTITIAL)) {
+            callback.showInterstitial(false)
+        }
         if (request.isForMainFrame) {
             listener.onMainFrameSecurityFailure(
                 SecurityFailureKind.SAFE_BROWSING,

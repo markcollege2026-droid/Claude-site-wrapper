@@ -163,6 +163,16 @@ class RepositoryHygieneTest {
     }
 
     @Test
+    fun proxyBindingUsesProxyConfigWithoutDirectFallback() {
+        val raw = RepoLocator.file("app/src/main/java/app/claudewrapper/locked/net/ProxyBinding.kt").readText()
+        val code = raw.replace(Regex("(?m)//.*$"), "")
+        assertTrue("ProxyBinding must construct ProxyConfig.Builder", code.contains("ProxyConfig.Builder()"))
+        assertTrue("ProxyBinding must call setProxyOverride", code.contains("setProxyOverride("))
+        assertFalse("No DIRECT fallback rule may ever be added", code.contains("addDirect("))
+        assertFalse("Loopback binding must not add bypass rules", code.contains("addBypassRule("))
+    }
+
+    @Test
     fun kotlinBlockCommentsNeverContainAccidentalNestedOpeners() {
         // Kotlin block comments NEST: writing `dir/*.part` inside KDoc embeds `/*`, so the next `*/`
         // closes only the inner comment and silently comments out real code (run 48193597771).

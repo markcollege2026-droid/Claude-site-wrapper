@@ -29,8 +29,10 @@ class PopupRouteDecider(
     ) {
         val isClosed: Boolean get() = closed
         val isPromoted: Boolean get() = kind == Kind.AUTH
-        internal fun ttl(nowMs: Long): Long = if (kind == Kind.AUTH) createdAtMs + authTtlMs else createdAtMs + bootstrapTtlMs
     }
+
+    private fun expiresAtMs(w: WindowState): Long =
+        w.createdAtMs + if (w.kind == Kind.AUTH) authTtlMs else bootstrapTtlMs
 
     sealed interface Action {
         val reason: String
@@ -83,7 +85,7 @@ class PopupRouteDecider(
             AllowDecision.deny(Surface.AUTH_WINDOW_DOCUMENT, null, "DENY:unknown-popup-window", rawUrl ?: ""),
         )
         if (w.closed) return Action.Close("CLOSE:already-closed")
-        if (nowMs >= w.ttl(nowMs)) {
+        if (nowMs >= expiresAtMs(w)) {
             close(windowId)
             return Action.Close(if (w.kind == Kind.AUTH) "CLOSE:auth-ttl-expired" else "CLOSE:bootstrap-ttl-expired")
         }
@@ -157,7 +159,7 @@ class PopupRouteDecider(
 
     @Synchronized
     fun reapExpired(nowMs: Long): List<Long> {
-        val expired = windows.values.filter { !it.closed && (nowMs >= it.ttl(nowMs) || it.steps >= maxAuthSteps) }.map { it.id }
+        val expired = windows.values.filter { !it.closed && (nowMs >= expiresAtMs(it) || it.steps >= maxAuthSteps) }.map { it.id }
         expired.forEach { close(it) }
         return expired
     }

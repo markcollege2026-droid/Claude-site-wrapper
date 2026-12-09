@@ -1,5 +1,6 @@
 package app.claudewrapper.locked.uploads
 
+import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
@@ -27,7 +28,7 @@ class FileUploadLauncher(
         activity.registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
             val callback = takePending() ?: return@registerForActivityResult
             val data = result.data
-            if (result.resultCode != ComponentActivity.RESULT_OK || data == null) {
+            if (result.resultCode != Activity.RESULT_OK || data == null) {
                 callback.onReceiveValue(null)
                 return@registerForActivityResult
             }
@@ -44,7 +45,7 @@ class FileUploadLauncher(
             if (uris.isNotEmpty() && valid.isEmpty()) {
                 onNotice(activity.getString(R.string.notice_upload_rejected))
             }
-            callback.onReceiveValue(valid.ifEmpty { null })
+            callback.onReceiveValue(valid.toTypedArray().takeIf { it.isNotEmpty() })
         }
 
     /** Returns true (request consumed) always, completing [filePathCallback] immediately if refused. */

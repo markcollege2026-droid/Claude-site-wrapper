@@ -125,7 +125,7 @@ class AppLockController(
     private fun unlock() {
         unlockedThisSession = true
         app.consumeScreenOffLockRequest()
-        app.lastBackgroundedAtMs = 0L
+        app.markSessionUnlocked()
         hideShield()
     }
 
