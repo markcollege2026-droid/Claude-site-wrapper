@@ -301,12 +301,24 @@ jobs:
           else
             echo "::notice::skipping assembleRelease (no signing key)"
           fi
-          # Maven Central / Google's mirror occasionally answer 429 to a shared runner. Retry once.
-          if [ "$(cat /tmp/gradle-exit)" != "0" ] \
-             && grep -qE "status code 429|Could not (GET|HEAD) " /tmp/gradle-build.log; then
-            echo "::warning title=Transient dependency-store failure::retrying once after 60s"
-            sleep 60
+          # Maven Central / Google's mirror occasionally rate-limit a shared runner (HTTP 429) or answer
+          # 5xx. That is infrastructure, not a defect: retry a few times with a growing backoff before
+          # reporting red. Anything that is not one of those errors fails immediately.
+          attempt=1
+          while [ "$(cat /tmp/gradle-exit)" != "0" ] && [ "$attempt" -le 3 ]; do
+            if ! grep -qE "status code 429|status code 5[0-9][0-9]|Could not (GET|HEAD|resolve) " \
+                /tmp/gradle-build.log; then
+              echo "::notice::failure does not look like a dependency-store problem; not retrying"
+              break
+            fi
+            wait_s=$((attempt * 60))
+            echo "::warning title=Transient dependency-store failure::attempt ${attempt} hit it; retrying in ${wait_s}s"
+            sleep "$wait_s"
+            attempt=$((attempt + 1))
             run_gradle :app:lintDebug :app:assembleDebug
+          done
+          if [ "$(cat /tmp/gradle-exit)" != "0" ] && grep -qE "status code 429|status code 5[0-9][0-9]" /tmp/gradle-build.log; then
+            echo "::error title=Infrastructure, not code::the dependency store rate-limited every attempt (HTTP 429/5xx). Re-run this workflow; nothing in the repository needs changing."
           fi
           test "$(cat /tmp/gradle-exit)" = 0
 

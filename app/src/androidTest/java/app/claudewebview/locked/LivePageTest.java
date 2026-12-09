@@ -83,6 +83,25 @@ public class LivePageTest {
         return result.get();
     }
 
+    /**
+     * {@link #evaluate} with a couple of retries.
+     *
+     * <p>A WebView that is between documents answers nothing at all: the callback simply never fires.
+     * That is not a verdict about the page, so it is retried rather than reported as a failed
+     * assertion. Once it does answer, the answer is judged normally.</p>
+     */
+    private static String evaluateRetrying(WebView webView, String script) throws InterruptedException {
+        String value = null;
+        for (int attempt = 1; attempt <= 3; attempt++) {
+            value = evaluate(webView, script, 8000);
+            if (value != null && !value.equals("null")) {
+                return value;
+            }
+            Thread.sleep(1500L * attempt);
+        }
+        return value;
+    }
+
     private static String currentUrl(WebView webView) {
         final AtomicReference<String> url = new AtomicReference<String>(null);
         InstrumentationRegistry.getInstrumentation().runOnMainSync(new Runnable() {
@@ -178,23 +197,21 @@ public class LivePageTest {
             Assume.assumeTrue("the site did not finish loading (network or challenge); "
                     + "the load itself is covered by docs/evidence/claude-map", loaded);
 
-            scenario.onActivity(activity -> saveScreenshot(
-                    activity.findViewById(R.id.claude_webview), "live-claude-ai.png"));
-
             // Run the app's own script in the live page and read back the return value, the attribute it
             // writes, and any exception. The exception text is what makes a failure diagnosable from the
             // committed report, which is the only channel available.
-            String probe = evaluate(webView, "(function(){"
+            String probe = evaluateRetrying(webView, "(function(){"
                     + "var out={};"
                     + "try{ out.ret=String(" + scriptLiteral() + "()); }catch(e){ out.threw=String(e); }"
                     + "out.attr=String(document.documentElement.getAttribute('"
                     + PageFixesAccess.RESULT_ATTRIBUTE + "'));"
                     + "out.title=String(document.title).slice(0,60);"
                     + "out.frames=String(window.frames.length);"
-                    + "return JSON.stringify(out);})()", 15000);
+                    + "return JSON.stringify(out);})()");
             scenario.onActivity(activity -> saveScreenshot(
                     activity.findViewById(R.id.claude_webview), "live-claude-ai.png"));
-            assertNotNull("the probe must return a value", probe);
+            assertNotNull("the WebView never answered the probe (it stayed busy across three attempts, "
+                    + "so this run says nothing about the page fixes)", probe);
             String unwrapped = unjson(probe);
             assertFalse("the injected script must not throw on the live page: " + unwrapped,
                     unwrapped.contains("\"threw\""));
@@ -292,15 +309,16 @@ public class LivePageTest {
 
             // The injected script publishes whether the document can actually scroll. That is the exact
             // bug this app exists to fix, so it is asserted rather than eyeballed.
-            String probe = evaluate(webView, "(function(){var out={};"
+            String probe = evaluateRetrying(webView, "(function(){var out={};"
                     + "try{ out.ret=String(" + scriptLiteral() + "()); }catch(e){ out.threw=String(e); }"
                     + "out.attr=String(document.documentElement.getAttribute('"
                     + PageFixesAccess.RESULT_ATTRIBUTE + "'));"
                     + "out.title=String(document.title).slice(0,60);"
-                    + "return JSON.stringify(out);})()", 15000);
+                    + "return JSON.stringify(out);})()");
             saveScreenshot(webView, "live-scroll-report.png");
+            assertNotNull("the WebView never answered the probe (it stayed busy across three attempts, "
+                    + "so this run says nothing about the page fixes)", probe);
             String unwrapped = unjson(probe);
-            assertNotNull(probe);
             assertFalse("the layout fix must run cleanly on the live page: " + unwrapped,
                     unwrapped.contains("\"threw\"") || unwrapped.contains("error:"));
             assertTrue("the script must report a scroll verdict, got: " + unwrapped,
