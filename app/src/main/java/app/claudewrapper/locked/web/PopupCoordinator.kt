@@ -7,7 +7,6 @@ import android.os.SystemClock
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
-import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.widget.Button
@@ -233,9 +232,6 @@ class PopupCoordinator(
         val client = object : PolicyWebViewClient(app) {
             override val topLevelSurface: Surface = Surface.AUTH_WINDOW_DOCUMENT
             override val listener: PolicyWebViewClient.Listener = clientListener
-
-            override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean =
-                super.onRenderProcessGone(view, detail) // consumes crash -> destroys ONLY this popup
 
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 val raw = request.url?.toString()

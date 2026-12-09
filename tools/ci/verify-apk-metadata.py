@@ -93,7 +93,8 @@ def verify_apk_metadata(expected_package: str, badging: str, tree: str) -> list[
         errors.append(f"package mismatch: expected '{expected_package}', got {pkg_line}")
 
     badging_target = re.search(r"^targetSdkVersion:'(\d+)'", badging, re.M)
-    badging_min = re.search(r"^sdkVersion:'(\d+)'", badging, re.M)
+    # Build-tools 36 emits `minSdkVersion:'26'`; older aapt2/aapt emitted `sdkVersion:'26'`.
+    badging_min = re.search(r"^(?:minSdkVersion|sdkVersion):'(\d+)'", badging, re.M)
     if not badging_target or int(badging_target.group(1)) != EXPECTED_TARGET_SDK:
         errors.append(f"badging targetSdk={badging_target.group(1) if badging_target else None}, expected {EXPECTED_TARGET_SDK}")
     if not badging_min or int(badging_min.group(1)) != EXPECTED_MIN_SDK:

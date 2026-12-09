@@ -81,9 +81,14 @@ object WebViewHardener {
         webView.stopLoading()
         (webView.webChromeClient as? GuardedWebChromeClient)?.cancelPendingDialog()
         webView.webChromeClient = null
-        webView.webViewClient = WebViewClientCompat()
+        webView.webViewClient = DetachedWebViewClient
         webView.removeAllViews()
         webView.destroy()
+    }
+
+    /** Drops references to [PolicyWebViewClient] during teardown without an unhandled crash client. */
+    private object DetachedWebViewClient : WebViewClientCompat() {
+        override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean = true
     }
 }
 

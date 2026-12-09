@@ -45,7 +45,7 @@ def make_badging(perms=("android.permission.INTERNET", COMPAT), min_sdk: str = "
     plines = "\n".join(f"uses-permission: name='{p}'" for p in perms)
     return (
         f"package: name='{pkg}' versionCode='1' versionName='1.0.0' compileSdkVersion='36' platformBuildVersionName='16'\n"
-        f"sdkVersion:'{min_sdk}'\ntargetSdkVersion:'{tgt}'\n{plines}\n"
+        f"minSdkVersion:'{min_sdk}'\ntargetSdkVersion:'{tgt}'\n{plines}\n"
         "application-label:'Claude (Locked)'\n"
         "launchable-activity: name='app.claudewrapper.locked.MainActivity'\n"
     )
@@ -109,6 +109,38 @@ class VerifyApkMetadataTest(unittest.TestCase):
         tree = make_tree().replace(' (Raw: "26")', '').replace(' (Raw: "36")', '')
         self.assertEqual([26], [gate.attr_int(b, "minSdkVersion") for b in gate.element_stanzas(tree, "uses-sdk")])
         self.assertEqual([36], [gate.attr_int(b, "targetSdkVersion") for b in gate.element_stanzas(tree, "uses-sdk")])
+
+    def test_accepts_legacy_sdk_version_label(self):
+        legacy = make_badging().replace("minSdkVersion:", "sdkVersion:")
+        self.assertEqual([], gate.verify_apk_metadata(PKG, legacy, make_tree()))
+
+    def test_matches_real_build_tools_36_dump_shape(self):
+        # Exact attribute/dump formatting observed in run 48199758417 (Check Run 147949691203).
+        tree = f"""N: android=http://schemas.android.com/apk/res/android (line=2)
+      E: uses-sdk (line=7)
+        A: http://schemas.android.com/apk/res/android:minSdkVersion(0x0101020c)=26
+        A: http://schemas.android.com/apk/res/android:targetSdkVersion(0x01010270)=36
+      E: uses-permission (line=12)
+        A: http://schemas.android.com/apk/res/android:name(0x01010003)="android.permission.INTERNET" (Raw: "android.permission.INTERNET")
+      E: permission (line=14)
+        A: http://schemas.android.com/apk/res/android:name(0x01010003)="{COMPAT}" (Raw: "{COMPAT}")
+        A: http://schemas.android.com/apk/res/android:protectionLevel(0x01010009)=0x00000002
+      E: uses-permission (line=18)
+        A: http://schemas.android.com/apk/res/android:name(0x01010003)="{COMPAT}" (Raw: "{COMPAT}")
+      E: application (line=24)
+        A: http://schemas.android.com/apk/res/android:theme(0x01010000)=@0x7f0f010a
+"""
+        badging = (
+            "package: name='app.claudewrapper.locked.debug' versionCode='1' versionName='1.0.0' "
+            "platformBuildVersionName='16' platformBuildVersionCode='36' compileSdkVersion='36' compileSdkVersionCodename='16'\n"
+            "minSdkVersion:'26'\ntargetSdkVersion:'36'\n"
+            "uses-permission: name='android.permission.INTERNET'\n"
+            f"uses-permission: name='{COMPAT}'\n"
+            "application-label:'Claude (Locked)'\n"
+        )
+        self.assertEqual([], gate.verify_apk_metadata(PKG, badging, tree))
+        bad = badging + "uses-permission: name='android.permission.CAMERA'\n"
+        self.assertTrue(any("CAMERA" in e for e in gate.verify_apk_metadata(PKG, bad, tree)))
 
 
 if __name__ == "__main__":
