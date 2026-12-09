@@ -54,7 +54,7 @@ class DownloadPolicy(
                 Decision.DataAllowed(media, maxDataUrlChars)
             }
             is ParsedUrl.Blob -> {
-                val sourceHost = (source as ParsedUrl.Https).host
+                val sourceHost = source.host
                 if (!target.validUuidShape || target.innerHost != sourceHost || !policy.isFirstPartyAppHost(sourceHost)) {
                     return Decision.Denied("DENY:blob-download-origin-mismatch", UrlSanitizer.forDisplay(rawUrl))
                 }

@@ -179,7 +179,8 @@ jobs:
           if [ "$rc" -ne 0 ]; then
             {
               echo "== Gradle exited $rc: compiler / failure diagnostics =="
-              grep -E "^e: |^w: |FAILURE:|What went wrong:|^> |^   > |^Caused by:|A problem occurred" "$RUNNER_TEMP/gradle-build.log" | head -n 220 || true
+              grep -E "^e: |^w: |FAILURE:|What went wrong:|^   > |^Caused by:|A problem occurred|FAILED$|Lint found|tests completed|Potential signatures" "$RUNNER_TEMP/gradle-build.log" | head -n 220 || true
+              grep -A3 "Potential signatures for overriding:" "$RUNNER_TEMP/gradle-build.log" | head -n 20 || true
               echo "== First 45 lines =="
               head -n 45 "$RUNNER_TEMP/gradle-build.log"
               echo "== Last 45 lines =="
