@@ -271,6 +271,14 @@ jobs:
             sha256sum app/build/outputs/apk/debug/app-debug.apk | awk '{print $1 "  app-debug.apk"}'
             sha256sum app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk | awk '{print $1 "  app-debug-androidTest.apk"}'
           } > out/SHA256SUMS.debug
+          # Stage a flat bundle outside out/** so claude-wrapper-verification stays APK-free.
+          BUNDLE_DIR="$RUNNER_TEMP/claude-debug-bundle"
+          rm -rf "$BUNDLE_DIR"
+          mkdir -p "$BUNDLE_DIR"
+          cp app/build/outputs/apk/debug/app-debug.apk \
+             app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk \
+             out/apk-inspection.txt out/SHA256SUMS.debug "$BUNDLE_DIR/"
+          (cd "$BUNDLE_DIR" && sha256sum -c SHA256SUMS.debug)
 
       - name: Publish API-readable Check Run diagnostics
         if: ${{ always() }}
@@ -288,11 +296,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: claude-wrapper-debug-apk
-          path: |
-            app/build/outputs/apk/debug/app-debug.apk
-            app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
-            out/apk-inspection.txt
-            out/SHA256SUMS.debug
+          path: ${{ runner.temp }}/claude-debug-bundle/
           if-no-files-found: error
           retention-days: 30
 
@@ -391,12 +395,24 @@ jobs:
             ls -l /dev/kvm
             adb version
             echo "== Downloaded same-build APK pair =="
-            ls -l artifacts/debug
-            (cd artifacts/debug && sha256sum -c SHA256SUMS.debug)
-            APK_SIGNER="$(ls "$ANDROID_HOME"/build-tools/*/apksigner 2>/dev/null | sort -V | tail -n 1 || true)"
+            find artifacts/debug -type f -printf '%P  %s bytes\n' | sort
+            # Layout-independent: upload-artifact may keep app/ + out/ prefixes depending on LCA.
+            SUMS_PATH="$(find artifacts/debug -type f -name SHA256SUMS.debug -print -quit)"
+            DBG_PATH="$(find artifacts/debug -type f -name app-debug.apk -print -quit)"
+            TEST_PATH="$(find artifacts/debug -type f -name app-debug-androidTest.apk -print -quit)"
+            test -f "$SUMS_PATH" && test -f "$DBG_PATH" && test -f "$TEST_PATH"
+            exp_dbg="$(awk '$2=="app-debug.apk"{print $1}' "$SUMS_PATH")"
+            act_dbg="$(sha256sum "$DBG_PATH" | awk '{print $1}')"
+            test -n "$exp_dbg" && test "$exp_dbg" = "$act_dbg"
+            echo "app-debug.apk: OK ($act_dbg)"
+            exp_test="$(awk '$2=="app-debug-androidTest.apk"{print $1}' "$SUMS_PATH")"
+            act_test="$(sha256sum "$TEST_PATH" | awk '{print $1}')"
+            test -n "$exp_test" && test "$exp_test" = "$act_test"
+            echo "app-debug-androidTest.apk: OK ($act_test)"
+            APK_SIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner 2>/dev/null | sort -V | tail -n 1 || true)"
             if [ -n "$APK_SIGNER" ]; then
-              DBG_CERT="$("$APK_SIGNER" verify --print-certs artifacts/debug/app-debug.apk | awk -F': ' '/Signer #1 certificate SHA-256 digest:/{print $2; exit}')"
-              TEST_CERT="$("$APK_SIGNER" verify --print-certs artifacts/debug/app-debug-androidTest.apk | awk -F': ' '/Signer #1 certificate SHA-256 digest:/{print $2; exit}')"
+              DBG_CERT="$("$APK_SIGNER" verify --print-certs "$DBG_PATH" | awk -F': ' '/Signer #1 certificate SHA-256 digest:/{print $2; exit}')"
+              TEST_CERT="$("$APK_SIGNER" verify --print-certs "$TEST_PATH" | awk -F': ' '/Signer #1 certificate SHA-256 digest:/{print $2; exit}')"
               echo "app-debug cert: $DBG_CERT"
               echo "androidTest cert: $TEST_CERT"
               test -n "$DBG_CERT" && test "$DBG_CERT" = "$TEST_CERT"
@@ -437,10 +453,15 @@ jobs:
               SUFFIX="$(grep -E '^DEBUG_APP_ID_SUFFIX=' gradle.properties | cut -d= -f2- | tr -d '\r')"
               if [ -n "${DEBUG_APP_ID_SUFFIX+x}" ]; then SUFFIX="$DEBUG_APP_ID_SUFFIX"; fi
               PKG="${BASE_ID}${SUFFIX}"
-              (cd artifacts/debug && sha256sum -c SHA256SUMS.debug)
-              actual="$(awk '$2=="app-debug.apk"{print $1}' artifacts/debug/SHA256SUMS.debug)"
-              test -n "$actual"
-              echo "Verified downloaded APK sha256=$actual for package $PKG" | tee out/apk-sha256.txt
+              SUMS_PATH="$(find artifacts/debug -type f -name SHA256SUMS.debug -print -quit)"
+              DBG_PATH="$(find artifacts/debug -type f -name app-debug.apk -print -quit)"
+              TEST_PATH="$(find artifacts/debug -type f -name app-debug-androidTest.apk -print -quit)"
+              test -f "$SUMS_PATH" && test -f "$DBG_PATH" && test -f "$TEST_PATH"
+              actual="$(awk '$2=="app-debug.apk"{print $1}' "$SUMS_PATH")"
+              test -n "$actual" && test "$actual" = "$(sha256sum "$DBG_PATH" | awk '{print $1}')"
+              test_apk_sum="$(awk '$2=="app-debug-androidTest.apk"{print $1}' "$SUMS_PATH")"
+              test -n "$test_apk_sum" && test "$test_apk_sum" = "$(sha256sum "$TEST_PATH" | awk '{print $1}')"
+              echo "Verified downloaded APK sha256=$actual (androidTest=$test_apk_sum) for package $PKG" | tee out/apk-sha256.txt
 
               echo "== stage: device & WebView inventory =="
               adb devices -l
@@ -449,8 +470,8 @@ jobs:
               adb shell dumpsys webviewupdate 2>&1 | head -n 40 || true
 
               echo "== stage: install same-key target + instrumentation APKs =="
-              adb install -r artifacts/debug/app-debug.apk
-              adb install -r artifacts/debug/app-debug-androidTest.apk
+              adb install -r "$DBG_PATH"
+              adb install -r "$TEST_PATH"
 
               echo "== stage: am instrument ${PKG}.test =="
               set +e
