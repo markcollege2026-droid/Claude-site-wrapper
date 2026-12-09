@@ -150,6 +150,11 @@ vs release `app.claudewrapper.locked`).
       thumbnail & screenshots blocked). Within 60s away → returns unlocked; ≥60s away, cold start, or
       screen off/on → opaque shield + system device-credential prompt; Back while locked finishes rather
       than revealing chat; cancel keeps shield up; disable clears `FLAG_SECURE` immediately.
+- [ ] **If an external app locker (e.g. `AppLock-auto-lock`) is installed:** this wrapper deliberately does
+      **not** declare `<meta-data android:name="dev.pranav.applock.AUTOLOCK_EXEMPT" android:value="true" />`
+      (`AutoLockPolicy.kt` @ `91bff6f2e2b8`): built-in lock is opt-in, so silently opting out of external
+      automatic enrollment could leave the app unlocked. Use either the built-in lock or an external
+      manual lock; if both are on, confirm Back/cancel at either prompt never reveals content.
 
 ## 8. Safe promotion workflow when a required host/path is blocked
 

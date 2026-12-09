@@ -94,6 +94,15 @@ CI never requested or used credentials. The following are therefore **not claime
 
 ## 5. Android System WebView platform constraints
 
+- **Built-in lock vs external auto-lockers:** `AppLockDecider` / `AppLockController` provide opt-in,
+  in-process device-credential locking (cold start, ≥60 s background, screen-off; `FLAG_SECURE`; no
+  Accessibility / Shizuku / DeviceAdmin / usage-stats permissions). The external `AppLock-auto-lock`
+  marker `dev.pranav.applock.AUTOLOCK_EXEMPT` (`master` @ `91bff6f2e2b8`) is **intentionally not
+  declared**: its own policy notes it is not a security boundary and only skips *automatic* enrollment
+  (manual protection still wins), so declaring it while our lock defaults to off could reduce protection.
+  Add it only as an explicit user choice if dual-prompt UX with an external locker is unwanted (§7 of
+  [`docs/manual-qa.md`](manual-qa.md)).
+
 - **Process-wide proxy (`ProxyController`):** Android's `ProxyController.setProxyOverride` applies to
   WebViews in the app process. `EgressProxy` binds `127.0.0.1:0` only, enforces `CONNECT host:443`
   through the same `UrlPolicy` (`Surface.TUNNEL`), caps concurrent tunnels, tracks and closes all client
