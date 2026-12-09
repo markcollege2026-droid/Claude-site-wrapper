@@ -37,6 +37,7 @@ sealed interface ParsedUrl {
                 .map { percentDecodeLenient(it).lowercase() }
                 .filter { it.isNotEmpty() }
                 .distinct()
+                .sorted() // deterministic diagnostic display independent of query parameter order
                 .take(limit)
                 .toList()
         }

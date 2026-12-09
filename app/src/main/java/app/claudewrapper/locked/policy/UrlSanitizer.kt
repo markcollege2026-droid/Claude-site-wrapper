@@ -14,12 +14,7 @@ object UrlSanitizer {
     private const val MAX_SEGMENT_LEN = 48
 
     fun forDisplay(raw: String?): String = when (val p = ParsedUrl.parse(raw)) {
-        is ParsedUrl.Https -> buildString {
-            append(p.scheme).append("://").append(p.host).append(sanitizePath(p.path))
-            val keys = p.queryKeyNames(4)
-            if (keys.isNotEmpty()) append("?keys=").append(keys.joinToString(","))
-            if (p.hasFragment) append("#[omitted]")
-        }
+        is ParsedUrl.Https -> formatSanitized(p.scheme, p)
         is ParsedUrl.AboutBlank -> "about:blank"
         is ParsedUrl.Blob -> if (p.innerOrigin != null) "${p.innerOrigin}/blob:[omitted]" else "blob:[invalid]"
         is ParsedUrl.Data -> "data:${p.mediaType.take(40)},[omitted]"
@@ -34,9 +29,17 @@ object UrlSanitizer {
         val upgraded = raw.replaceFirst(Regex("(?i)^ws:"), "https:")
             .replaceFirst(Regex("(?i)^http:"), "https:")
         return when (val p = ParsedUrl.parse(upgraded)) {
-            is ParsedUrl.Https -> "${if (raw.startsWith("ws", true)) "ws" else "http"}://${p.host}${sanitizePath(p.path)}"
+            // Reuse strict HTTPS host/path/query parsing, but keep the original cleartext scheme label.
+            is ParsedUrl.Https -> formatSanitized(if (raw.startsWith("ws", true)) "ws" else "http", p)
             else -> "[invalid-cleartext-url]"
         }
+    }
+
+    private fun formatSanitized(scheme: String, p: ParsedUrl.Https): String = buildString {
+        append(scheme).append("://").append(p.host).append(sanitizePath(p.path))
+        val keys = p.queryKeyNames(4)
+        if (keys.isNotEmpty()) append("?keys=").append(keys.joinToString(","))
+        if (p.hasFragment) append("#[omitted]")
     }
 
     fun sanitizePath(path: String): String {

@@ -61,6 +61,18 @@ test('nested lint <location/> tags classify Error vs Warning and fail closed', (
   assert.doesNotMatch(md, /token=abc|`Informational`/);
 });
 
+test('numeric CR/LF entities keep request + actual status; ?keys= names stay visible', () => {
+  const md = runFixture({
+    junit: `<testsuite tests="2" failures="2" errors="0" skipped="0">
+      <testcase classname="p.ProxyTest" name="refuses"><failure message="CONNECT evil.example:443 HTTP/1.1&#13;&#10; -> HTTP/1.1 400 Bad Request">t</failure></testcase>
+      <testcase classname="p.SanTest" name="keys"><failure message="expected:&lt;x?keys=[foo,returnto]&gt; but was:&lt;x?keys=[returnto,foo]&amp;token=secret&gt;">t</failure></testcase>
+    </testsuite>`,
+  });
+  assert.match(md, /`p\.ProxyTest\.refuses`: CONNECT evil\.example:443 HTTP\/1\.1 \| -> HTTP\/1\.1 400 Bad Request/);
+  assert.match(md, /\?keys=\[foo,returnto\]> but was:<x\?keys=\[returnto,foo\]&token=\[REDACTED\]/);
+  assert.doesNotMatch(md, /token=secret|&#13;/);
+});
+
 test('zero JUnit tests fails closed even if Gradle exited 0', () => {
   const md = runFixture({ junit: null, gradle: 'success' });
   assert.match(md, /`FAILURE`/);

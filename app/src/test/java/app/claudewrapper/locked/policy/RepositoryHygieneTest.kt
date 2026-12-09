@@ -237,11 +237,17 @@ class RepositoryHygieneTest {
         val text = RepoLocator.file("build.gradle.kts").readText()
         val stageOne = text.substringBefore("\nplugins {")
         assertTrue("Expected a buildscript block", stageOne.contains("buildscript {"))
-        assertFalse("Stage-1 buildscript must not use type-safe `libs`", stageOne.contains("libs."))
+        // Ignore string literals such as "gradle/libs.versions.toml" and comments.
+        val codeOnly = stageOne
+            .replace(Regex("\"\"\"[\\s\\S]*?\"\"\""), "\"\"")
+            .replace(Regex("\"(?:\\\\.|[^\"\\\\])*\""), "\"\"")
+            .replace(Regex("(?m)//.*$"), "")
+            .replace(Regex("/\\*[\\s\\S]*?\\*/"), "")
+        assertFalse("Stage-1 buildscript must not use type-safe `libs`", Regex("\\blibs\\.").containsMatchIn(codeOnly))
         val after = text.substringAfter("\nplugins {")
         for (m in Regex("(?m)^val\\s+(\\w+)").findAll(after)) {
             val v = m.groupValues[1]
-            assertFalse("Top-level val $v is unavailable inside Stage-1 buildscript", stageOne.contains("$" + v))
+            assertFalse("Top-level val $v is unavailable inside Stage-1 buildscript", codeOnly.contains("$" + v))
         }
     }
 }

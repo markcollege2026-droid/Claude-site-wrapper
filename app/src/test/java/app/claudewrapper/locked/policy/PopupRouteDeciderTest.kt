@@ -130,7 +130,10 @@ class PopupRouteDeciderTest {
         )) {
             assertTrue(p, PopupRouteDecider.isFirstPartyAuthOrCallbackPath(p))
         }
-        for (p in listOf("/", "/new", "/chat/550e8400-e29b-41d4-a716-446655440000", "/settings", "/loginfoo", "/api/organizations")) {
+        for (p in listOf(
+            "/", "/new", "/chat/550e8400-e29b-41d4-a716-446655440000", "/settings", "/loginfoo",
+            "/api/organizations", "/api/mcp/authx", "/api/mcp/auth_callback_evil",
+        )) {
             assertFalse(p, PopupRouteDecider.isFirstPartyAuthOrCallbackPath(p))
         }
     }

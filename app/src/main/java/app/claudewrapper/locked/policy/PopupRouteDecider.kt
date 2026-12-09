@@ -184,6 +184,7 @@ class PopupRouteDecider(
             "/api/auth",
             "/api/oauth",
             "/api/mcp/auth",
+            "/api/mcp/auth_callback", // bundle route literal; segment-pinned (not /api/mcp/auth_callback_evil)
             "/api/challenge_redirect",
             "/connect/login",
             "/log-in",

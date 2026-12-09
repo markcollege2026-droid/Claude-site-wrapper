@@ -8,8 +8,6 @@ import app.claudewrapper.locked.policy.UrlPolicy
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.BufferedReader
-import java.io.InputStreamReader
 import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.ServerSocket
@@ -48,14 +46,23 @@ class EgressProxyTest {
             if (payload.isNotEmpty()) out.write(payload)
             out.flush()
             val input = s.getInputStream()
-            val reader = BufferedReader(InputStreamReader(input, StandardCharsets.US_ASCII))
-            val status = reader.readLine() ?: ""
+            // Read header lines without BufferedReader read-ahead stealing tunneled payload bytes.
+            fun readHeaderLine(): String {
+                val line = java.io.ByteArrayOutputStream()
+                while (true) {
+                    val b = input.read()
+                    if (b < 0 || b == '\n'.code) break
+                    if (b != '\r'.code) line.write(b)
+                    if (line.size() > 1024) break
+                }
+                return line.toString(StandardCharsets.US_ASCII.name())
+            }
+            val status = readHeaderLine()
             if (!status.contains(" 200 ")) {
-                // Drain headers until EOF.
-                while (reader.readLine() != null) Unit
+                while (input.read() >= 0) { /* drain refusal headers until EOF */ }
                 return Response(status, ByteArray(0))
             }
-            reader.readLine() // blank line after 200 Connection Established
+            readHeaderLine() // blank line after 200 Connection Established
             val buf = ByteArray(payload.size.coerceAtLeast(1))
             var off = 0
             while (off < buf.size) {

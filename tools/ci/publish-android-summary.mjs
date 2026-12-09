@@ -22,14 +22,17 @@ function walkXml(dir, name) {
 function unescapeXml(s) {
   return s
     .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"')
-    .replace(/&apos;/g, "'").replace(/&#10;/g, '\n').replace(/&amp;/g, '&');
+    .replace(/&apos;/g, "'")
+    .replace(/&#x([0-9a-fA-F]+);/g, (_, h) => String.fromCodePoint(parseInt(h, 16)))
+    .replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(Number(d)))
+    .replace(/&amp;/g, '&');
 }
 
-// Defensive redaction for diagnostics (query values, bearer/JWTs, emails other than test domains).
+// Defensive redaction for diagnostics (query values, bearer/JWTs; `?keys=` holds names only).
 function redact(s) {
   return String(s)
     .replace(/([?&](?:code|state|token|access_token|id_token|refresh_token|email|password|key|secret|sig|dsh|client_id)=)[^&#\s"']*/gi, '$1[REDACTED]')
-    .replace(/([?&][A-Za-z0-9_.-]+=)[^&#\s`"']+/g, '$1[REDACTED]')
+    .replace(/([?&](?!keys\b)[A-Za-z0-9_.-]+=)[^&#\s`"']+/g, '$1[REDACTED]')
     .replace(/\bBearer\s+[A-Za-z0-9._~+/=-]{6,}/gi, 'Bearer [REDACTED]')
     .replace(/\beyJ[A-Za-z0-9_-]{6,}\.[A-Za-z0-9_-]{6,}\.[A-Za-z0-9_-]{4,}\b/g, '[REDACTED_JWT]');
 }
@@ -59,8 +62,11 @@ for (const f of junitFiles) {
     const strAttr = (k) => (open.match(new RegExp(`\\b${k}="([^"]*)"`)) || [])[1] || 'unknown';
     const fm = body.match(/<(failure|error)\b[^>]*\bmessage="([^"]*)"/) || body.match(/<(failure|error)\b[^>]*>([\s\S]{0,500})/);
     if (fm && failedCases.length < 25) {
-      const firstLine = unescapeXml(fm[2] || '').split('\n').find((l) => l.trim()) || fm[1];
-      failedCases.push(`- \`${unescapeXml(strAttr('classname'))}.${unescapeXml(strAttr('name'))}\`: ${redact(firstLine).slice(0, 360)}`);
+      const lines = unescapeXml(fm[2] || '').split(/\r\n|\r|\n/).filter((l) => l.trim());
+      // Include the second line when a CR/LF split separates request/message from actual outcome.
+      let detail = lines[0] || fm[1];
+      if (lines[1] && !/expected|->|Exception|Error:/.test(detail)) detail = `${detail} | ${lines[1].trim()}`;
+      failedCases.push(`- \`${unescapeXml(strAttr('classname'))}.${unescapeXml(strAttr('name'))}\`: ${redact(detail).slice(0, 380)}`);
     }
   }
 }

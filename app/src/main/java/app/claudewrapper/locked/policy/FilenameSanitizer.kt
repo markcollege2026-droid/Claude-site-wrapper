@@ -53,6 +53,8 @@ object FilenameSanitizer {
         if (s.isBlank() || s == "." || s == "..") return null
         s = s.replace("..", "_")
         s = SAFE_CHARS.replace(s, "_")
+        // Collapse runs of replacement underscores so `notes:*?"<>|.md` becomes `notes_.md`.
+        s = s.replace(Regex("_+"), "_")
         s = s.trim().trimStart('.').trimEnd('.', ' ')
         if (s.isBlank() || s == "..") return null
         val stem = s.substringBefore('.').uppercase()

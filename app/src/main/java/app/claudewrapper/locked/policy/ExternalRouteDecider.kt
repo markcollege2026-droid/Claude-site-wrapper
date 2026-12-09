@@ -72,7 +72,6 @@ class ExternalRouteDecider(private val policy: UrlPolicy) {
         if (hash < 0 || !raw.endsWith(";end")) return Route.Deny("DENY:intent-malformed-fragment", display)
         val intentPart = raw.substring(hash + "#Intent;".length, raw.length - ";end".length)
         val fallbackValues = mutableListOf<String>()
-        var packageTargeted = false
         for (token in intentPart.split(';')) {
             val eq = token.indexOf('=')
             if (eq <= 0) continue
@@ -80,15 +79,12 @@ class ExternalRouteDecider(private val policy: UrlPolicy) {
                 "S.browser_fallback_url", "browser_fallback_url" ->
                     fallbackValues.add(ParsedUrl.percentDecodeLenient(token.substring(eq + 1), 1))
                 "component" -> return Route.Deny("DENY:intent-component-targeted", display)
-                "package", "scheme" -> packageTargeted = true
             }
         }
         if (fallbackValues.size != 1) {
-            return Route.Deny(
-                if (packageTargeted) "DENY:intent-package-targeted-no-single-https-fallback"
-                else "DENY:intent-no-single-https-fallback",
-                display,
-            )
+            // Stable deny code shared with url-policy-cases.tsv (package/scheme alone are not a bypass;
+            // explicit component= was already denied above).
+            return Route.Deny("DENY:intent-no-single-https-fallback", display)
         }
         return when (val routed = decide(fallbackValues.single(), hasUserGesture = true)) {
             is Route.LoadInPrimary, is Route.OpenCustomTab, is Route.OpenInAuthWindow -> routed

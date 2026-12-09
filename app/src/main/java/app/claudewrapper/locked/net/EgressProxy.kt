@@ -322,6 +322,8 @@ class EgressProxy(
             recordRefusal("$host $code")
         }
         writeSimpleResponse(client, status)
+        // Graceful FIN after flush ensures the refusal status line is delivered before teardown.
+        runCatching { client.shutdownOutput() }
         closeQuietly(client)
     }
 

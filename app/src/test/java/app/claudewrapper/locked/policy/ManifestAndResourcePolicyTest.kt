@@ -29,8 +29,13 @@ class ManifestAndResourcePolicyTest {
             .mapNotNull { childNodes.item(it) as? Element }
             .filter { it.tagName == tag }
 
+    /** AndroidManifest.xml attributes live in the android: namespace. */
     private fun Element.attr(name: String): String? =
         getAttributeNS(nsAndroid, name).takeIf { it.isNotEmpty() }
+
+    /** res/xml configs (network_security_config, file_paths, backup rules) use unnamespaced attrs. */
+    private fun Element.plainAttr(name: String): String? =
+        getAttribute(name).takeIf { it.isNotEmpty() }
 
     @Test
     fun manifestRequestsInternetOnlyAndNoDangerousCapabilities() {
@@ -82,7 +87,7 @@ class ManifestAndResourcePolicyTest {
         val paths = parse(RepoLocator.file("app/src/main/res/xml/file_paths.xml"))
         assertEquals("paths", paths.tagName)
         assertEquals(1, paths.children("files-path").size)
-        assertEquals("completed/", paths.children("files-path").single().attr("path"))
+        assertEquals("completed/", paths.children("files-path").single().plainAttr("path"))
         assertTrue(paths.children("root-path").isEmpty())
         assertTrue(paths.children("external-path").isEmpty())
     }
@@ -92,8 +97,8 @@ class ManifestAndResourcePolicyTest {
         val nsc = parse(RepoLocator.file("app/src/main/res/xml/network_security_config.xml"))
         assertEquals("network-security-config", nsc.tagName)
         val base = nsc.children("base-config").single()
-        assertEquals("false", base.attr("cleartextTrafficPermitted"))
-        val certs = base.children("trust-anchors").single().children("certificates").map { it.attr("src") }
+        assertEquals("false", base.plainAttr("cleartextTrafficPermitted"))
+        val certs = base.children("trust-anchors").single().children("certificates").map { it.plainAttr("src") }
         assertEquals(listOf("system"), certs)
         assertTrue("No user CAs / debug trust overrides", nsc.children("debug-overrides").isEmpty())
         assertTrue("No redundant domain mirrors (F-22)", nsc.children("domain-config").isEmpty())
