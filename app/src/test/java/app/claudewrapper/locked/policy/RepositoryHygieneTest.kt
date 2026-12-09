@@ -161,4 +161,17 @@ class RepositoryHygieneTest {
         }
         assertEquals(problems.joinToString("\n"), emptyList<String>(), problems)
     }
+
+    @Test
+    fun rootBuildscriptDoesNotDependOnStageTwoAccessorsOrTopLevelVals() {
+        val text = RepoLocator.file("build.gradle.kts").readText()
+        val stageOne = text.substringBefore("\nplugins {")
+        assertTrue("Expected a buildscript block", stageOne.contains("buildscript {"))
+        assertFalse("Stage-1 buildscript must not use type-safe `libs`", stageOne.contains("libs."))
+        val after = text.substringAfter("\nplugins {")
+        for (m in Regex("(?m)^val\\s+(\\w+)").findAll(after)) {
+            val v = m.groupValues[1]
+            assertFalse("Top-level val $v is unavailable inside Stage-1 buildscript", stageOne.contains("$" + v))
+        }
+    }
 }

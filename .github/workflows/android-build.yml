@@ -170,7 +170,7 @@ jobs:
           # Capture full output in RUNNER_TEMP; on failure retain a bounded excerpt for the Check Run
           # (sandbox/API consumers cannot download raw Actions log archives).
           set +e
-          ./gradlew --no-daemon --console=plain --stacktrace \
+          ./gradlew --no-daemon --console=plain \
             :app:lintDebug :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease \
             > "$RUNNER_TEMP/gradle-build.log" 2>&1
           rc=$?

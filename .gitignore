@@ -20,6 +20,7 @@ captures/
 
 # Node / mapper output (only sanitized summaries under docs/evidence/ are committed)
 node_modules/
+/out/
 tools/site-map/out/
 *.hprof
 test-results/
