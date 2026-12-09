@@ -101,6 +101,42 @@ this environment; the commit is the channel.
 | `docs/manual-qa.md` | the device checklist for everything CI cannot prove |
 | `docs/ci/` | committed CI reports (test results, APK badging, lint) |
 
+## App-locker interoperability
+
+This app declares one manifest marker so that a separate app locker — [`AppLock-auto-lock`](
+https://github.com/markcollege2026-droid/AppLock-auto-lock) by `dev.pranav` — does not sweep it into
+automatic locking the moment it is installed:
+
+```xml
+<meta-data
+    android:name="dev.pranav.applock.AUTOLOCK_EXEMPT"
+    android:value="true" />
+```
+
+The locker reads it with `PackageManager.GET_META_DATA` via
+`ApplicationInfo.metaData.get("dev.pranav.applock.AUTOLOCK_EXEMPT")`, and honours only a real Boolean
+`true` — a missing value, the string `"true"`, or a number does **not** grant the exemption. That is why
+the value here is the literal `true` and not a quoted string.
+
+What it does and does not mean, because this is easy to overstate:
+
+| | |
+| --- | --- |
+| **Does** | Ask the locker to skip this package when it auto-enrols newly installed user apps. |
+| **Does not** | Grant this app any capability. Nothing in this app reads the marker; there is no code path behind it. |
+| **Does not** | Protect anything. It is not a security boundary. Android gives `<meta-data>` no protection at all: any app can declare the same element, and it is checked with no certificate, token or permission. |
+| **Does not** | Remove the app from the locker's protected list. If you manually protect this app there, it locks normally. |
+| **Does not** | Suppress locks for other apps opened from it, and does not create a trigger exclusion. |
+
+Deliberately **not** added: a custom permission, a signature check, a `<queries>` entry, or any receiving
+component. None of those would make a self-declared marker trustworthy, and each would add surface to a
+manifest whose whole point is that it has almost none. `ManifestPolicyTest.appLockerExemptionMarkerIsPresentAndWellFormed`
+pins the name, the literal value, that it is application-level, that it is the only `<meta-data>`, and
+that it brought no permission or `<queries>` with it.
+
+Removing the element is safe: this app does not depend on it, and the only effect is that the locker may
+auto-lock it after install.
+
 ## Honest limits
 
 claude.ai answers every logged-out request with a Cloudflare challenge, so the shell behind it was never

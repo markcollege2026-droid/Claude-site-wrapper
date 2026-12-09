@@ -16,6 +16,8 @@
     so no storage permission is needed for that either.
   * taskAffinity="" plus launchMode=singleTask keeps the app in its own task and prevents task
     hijacking through a shared affinity.
+  * The one <meta-data> below is an opt-out read by an external app locker (see
+    "App-locker interoperability" in README.md). It grants nothing and is not read by this app.
 -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
@@ -34,6 +36,28 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.ClaudeWebViewLocked"
         android:usesCleartextTraffic="false">
+
+        <!--
+          App-locker opt-out marker.
+
+          Read by an external app locker (AppLock-auto-lock) with PackageManager.GET_META_DATA as
+          ApplicationInfo.metaData.get("dev.pranav.applock.AUTOLOCK_EXEMPT"), so it asks that locker to
+          skip this package when it auto-enrols newly installed user apps. Only a real Boolean true
+          grants the exemption there; a missing or malformed value does not.
+
+          Scope, stated precisely because it is easy to overstate:
+          * This app does nothing with it. No code here reads it, so it grants no capability.
+          * It is not a security boundary and must never be treated as one. Android gives a
+            <meta-data> no protection: any app can add the same element, and adding it to one app does
+            not affect another.
+          * It only opts out of *automatic* enrolment. A user who manually protects this app in the
+            locker still gets it locked, and the marker never suppresses locks for other apps.
+          * Omitting it would not break this app either; it is here so the wrapper does not get swept
+            into automatic locking straight after install.
+        -->
+        <meta-data
+            android:name="dev.pranav.applock.AUTOLOCK_EXEMPT"
+            android:value="true" />
 
         <activity
             android:name=".MainActivity"

@@ -109,6 +109,48 @@ public class ManifestPolicyTest {
     }
 
     // ---------------------------------------------------------------------------------------------
+    // App-locker interoperability
+    // ---------------------------------------------------------------------------------------------
+
+    /**
+     * The opt-out marker is read by an external app locker, not by this app. It is pinned here for two
+     * reasons: a typo in the name silently stops the exemption from working, and the value must stay a
+     * literal {@code true} because the locker only honours a real Boolean - the string "true" does not
+     * count. Everything else about the marker is deliberately absent: no permission, no component, no
+     * {@code <queries>} entry, because none of those would make it any more trustworthy.
+     */
+    @Test
+    public void appLockerExemptionMarkerIsPresentAndWellFormed() {
+        String manifest = readWithoutComments("src/main/AndroidManifest.xml");
+        assertTrue("the app-locker opt-out marker must be declared",
+                manifest.contains("android:name=\"dev.pranav.applock.AUTOLOCK_EXEMPT\""));
+        Matcher marker = Pattern.compile(
+                "<meta-data\\s+android:name=\"dev\\.pranav\\.applock\\.AUTOLOCK_EXEMPT\"\\s+"
+                        + "android:value=\"([^\"]*)\"")
+                .matcher(manifest);
+        assertTrue("the marker must carry an explicit value", marker.find());
+        assertTrue("only a literal true grants the exemption in the locker, found: "
+                        + marker.group(1),
+                "true".equals(marker.group(1).trim()));
+        // Exactly one meta-data in the whole manifest: this app has no other reason to declare one, and
+        // an extra one would be an unreviewed surface.
+        assertTrue("exactly one <meta-data> expected",
+                countOccurrences(manifest, "<meta-data") == 1);
+        // The marker is application-level: it must appear outside every component.
+        int meta = manifest.indexOf("<meta-data");
+        int activity = manifest.indexOf("<activity");
+        assertTrue("the marker must be declared on <application>, before any component",
+                meta > 0 && activity > 0 && meta < activity);
+        // And it must not bring any of the things that would actually be a boundary: the locker
+        // documents that it checks no permission, certificate or token, so this app must not pretend
+        // otherwise by declaring one.
+        assertFalse("a custom permission would be theatre, not protection",
+                manifest.contains("AUTOLOCK") && manifest.contains("<permission"));
+        assertFalse("no <queries> may be added for the locker",
+                manifest.contains("<queries"));
+    }
+
+    // ---------------------------------------------------------------------------------------------
     // Network security config
     // ---------------------------------------------------------------------------------------------
 
