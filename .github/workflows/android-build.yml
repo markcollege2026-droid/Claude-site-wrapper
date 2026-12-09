@@ -238,8 +238,8 @@ jobs:
             "$APKSIGNER" verify --verbose --print-certs "$DBG" > out/apksigner-debug.txt
             "$APKSIGNER" verify --verbose --print-certs "$TEST_APK" > out/apksigner-androidTest.txt
             cat out/apksigner-androidTest.txt
-            DBG_CERT="$(awk -F': ' '/Signer #1 certificate SHA-256 digest:/{print $2; exit}' out/apksigner-debug.txt)"
-            TEST_CERT="$(awk -F': ' '/Signer #1 certificate SHA-256 digest:/{print $2; exit}' out/apksigner-androidTest.txt)"
+            DBG_CERT="$(awk '/^(Signer #1|V[0-9.]+ Signer):? certificate SHA-256 digest:/{d=$0; sub(/^.*certificate SHA-256 digest:[[:space:]]*/, "", d); if (length(d)==64 && d ~ /^[0-9a-fA-F]+$/) {print tolower(d); exit}}' out/apksigner-debug.txt)"
+            TEST_CERT="$(awk '/^(Signer #1|V[0-9.]+ Signer):? certificate SHA-256 digest:/{d=$0; sub(/^.*certificate SHA-256 digest:[[:space:]]*/, "", d); if (length(d)==64 && d ~ /^[0-9a-fA-F]+$/) {print tolower(d); exit}}' out/apksigner-androidTest.txt)"
             test -n "$DBG_CERT" && test "$DBG_CERT" = "$TEST_CERT"
             echo "Signer match OK: debug + androidTest cert SHA-256 = $DBG_CERT"
             "$AAPT2" dump badging "$TEST_APK" > out/badging-androidTest.txt
@@ -422,8 +422,8 @@ jobs:
               if ! "$APK_SIGNER" verify --print-certs "$TEST_PATH" > out/preflight-apksigner-test.txt 2>&1; then
                 cat out/preflight-apksigner-test.txt; exit 1
               fi
-              DBG_CERT="$(awk -F': ' '/Signer #1 certificate SHA-256 digest:/{print $2; exit}' out/preflight-apksigner-debug.txt)"
-              TEST_CERT="$(awk -F': ' '/Signer #1 certificate SHA-256 digest:/{print $2; exit}' out/preflight-apksigner-test.txt)"
+              DBG_CERT="$(awk '/^(Signer #1|V[0-9.]+ Signer):? certificate SHA-256 digest:/{d=$0; sub(/^.*certificate SHA-256 digest:[[:space:]]*/, "", d); if (length(d)==64 && d ~ /^[0-9a-fA-F]+$/) {print tolower(d); exit}}' out/preflight-apksigner-debug.txt)"
+              TEST_CERT="$(awk '/^(Signer #1|V[0-9.]+ Signer):? certificate SHA-256 digest:/{d=$0; sub(/^.*certificate SHA-256 digest:[[:space:]]*/, "", d); if (length(d)==64 && d ~ /^[0-9a-fA-F]+$/) {print tolower(d); exit}}' out/preflight-apksigner-test.txt)"
               echo "app-debug cert: ${DBG_CERT:-<unparsed>}"
               echo "androidTest cert: ${TEST_CERT:-<unparsed>}"
               if [ -z "$DBG_CERT" ] || [ -z "$TEST_CERT" ] || [ "$DBG_CERT" != "$TEST_CERT" ]; then
