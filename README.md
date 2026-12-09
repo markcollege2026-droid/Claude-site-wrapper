@@ -49,6 +49,7 @@ Requirements: JDK 17 (Temurin recommended), Android SDK Platform 36 + Build-Tool
 # Zero-install deterministic policy / evidence checks
 node --test tools/site-map/sanitize.test.mjs
 node --test tools/url-rules/corpus.test.mjs
+node --test tools/ci/android-summary.test.mjs
 node tools/url-rules/build-dependency-map.mjs --check
 (cd tools/site-map && node verify-artifact.mjs ../../docs/evidence)
 

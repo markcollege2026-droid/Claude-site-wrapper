@@ -45,7 +45,7 @@ class WrapperSmokeTest {
                 assertFalse(s.allowUniversalAccessFromFileURLs)
                 assertEquals(WebSettings.MIXED_CONTENT_NEVER_ALLOW, s.mixedContentMode)
                 assertFalse(s.javaScriptCanOpenWindowsAutomatically)
-                assertTrue(s.supportMultipleWindows())
+                assertTrue(s.javaScriptEnabled)
                 assertFalse(CookieManager.getInstance().acceptThirdPartyCookies(wv))
                 val blocked = PolicyWebViewClient.blockedResponse("DENY:test")
                 assertEquals(403, blocked.statusCode)

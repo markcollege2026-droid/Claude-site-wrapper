@@ -314,6 +314,8 @@ jobs:
       checks: write
     env:
       JAVA_VERSION: '17'
+      COMPILE_SDK: '36'
+      BUILD_TOOLS: '36.0.0'
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -341,16 +343,29 @@ jobs:
           name: claude-wrapper-debug-apk
           path: artifacts/debug
 
+      - name: Ensure platform android-36 for instrumentation compile
+        run: |
+          set -euo pipefail
+          set +o pipefail
+          yes | sdkmanager --licenses >/dev/null 2>&1
+          set -o pipefail
+          sdkmanager --install "platforms;android-${COMPILE_SDK}" "build-tools;${BUILD_TOOLS}"
+          test -d "$ANDROID_HOME/platforms/android-${COMPILE_SDK}"
+          sha256sum -c gradle/wrapper/gradle-wrapper.jar.sha256
+
       - name: Set up Gradle (for androidTest APK only)
         uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
         with:
           cache-read-only: true
 
       - name: Build instrumentation APK
-        run: ./gradlew --no-daemon :app:assembleDebugAndroidTest
+        id: android_test_build
+        continue-on-error: true
+        run: ./gradlew --no-daemon --console=plain :app:assembleDebugAndroidTest
 
       - name: Run emulator smoke without masking failures (F-21)
         id: emulator
+        if: ${{ steps.android_test_build.outcome == 'success' }}
         continue-on-error: true
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
@@ -365,12 +380,14 @@ jobs:
             BASE_ID="$(grep -E '^APP_ID=' gradle.properties | cut -d= -f2- | tr -d '[:space:]')"
             BASE_ID="${APP_ID:-$BASE_ID}"
             NS="$(grep -E '^APP_NAMESPACE=' gradle.properties | cut -d= -f2- | tr -d '[:space:]')"
+            NS="${APP_NAMESPACE:-$NS}"
             SUFFIX="$(grep -E '^DEBUG_APP_ID_SUFFIX=' gradle.properties | cut -d= -f2- | tr -d '\r')"
+            if [ -n "${DEBUG_APP_ID_SUFFIX+x}" ]; then SUFFIX="$DEBUG_APP_ID_SUFFIX"; fi
             PKG="${BASE_ID}${SUFFIX}"
             expected="$(awk 'NR==1{print $1}' artifacts/debug/SHA256SUMS.debug)"
             actual="$(sha256sum artifacts/debug/app-debug.apk | awk '{print $1}')"
             test -n "$expected" && test "$expected" = "$actual"
-            echo "Verified downloaded APK sha256=$actual for package $PKG"
+            echo "Verified downloaded APK sha256=$actual for package $PKG" | tee out/apk-sha256.txt
             adb install -r artifacts/debug/app-debug.apk
             adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
             set +e
@@ -385,6 +402,22 @@ jobs:
             adb exec-out screencap -p > out/emulator-screen.png
             test -s out/emulator-screen.png
 
+      - name: Assemble emulator diagnostics summary
+        if: ${{ always() }}
+        run: |
+          set -uo pipefail
+          mkdir -p out
+          {
+            echo "# Emulator smoke (API 34, logged-out, credential-free)"
+            echo
+            echo "- androidTest APK build: \`${{ steps.android_test_build.outcome }}\`"
+            echo "- Emulator + instrumentation step: \`${{ steps.emulator.outcome }}\`"
+            if [ -f out/apk-sha256.txt ]; then echo "- $(cat out/apk-sha256.txt)"; fi
+            if [ -f out/activity-launch.txt ]; then echo; echo '## Activity launch'; echo '```text'; head -c 4000 out/activity-launch.txt; echo; echo '```'; fi
+            echo
+            echo "Logged-out only: real-WebView hardening flags, loopback CONNECT default-deny refusals, cross-surface policy checks, primary launch, and screenshot. Credentialed IdP/chat remain manual QA (docs/manual-qa.md)."
+          } > out/emulator-diagnostics.md
+
       - name: Publish emulator Check Run
         if: ${{ always() }}
         env:
@@ -392,8 +425,8 @@ jobs:
           CHECK_NAME: android-emulator-smoke
           CHECK_TITLE: Android emulator WebView & loopback-proxy smoke
           CHECK_CONCLUSION: ${{ steps.emulator.outcome == 'success' && 'success' || 'failure' }}
+          CHECK_SUMMARY_FILE: out/emulator-diagnostics.md
           CHECK_TEXT_FILE: out/instrumentation.txt
-          CHECK_SUMMARY: Instrumented real-WebView settings, loopback CONNECT refusal, and cross-surface default-deny smoke on API 34 emulator (logged-out; no credentials).
         run: node tools/ci/publish-check-run.mjs
 
       - name: Upload emulator smoke artifacts
