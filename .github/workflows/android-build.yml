@@ -178,12 +178,12 @@ jobs:
           tail -n 60 "$RUNNER_TEMP/gradle-build.log"
           if [ "$rc" -ne 0 ]; then
             {
-              echo "== Gradle exited $rc: first 120 lines =="
-              head -n 120 "$RUNNER_TEMP/gradle-build.log"
-              echo "== Error frames =="
-              grep -nE "FAILURE:|What went wrong|^e: |^> Task .*FAILED|A problem occurred|Could not |Caused by:|error:" -A 8 "$RUNNER_TEMP/gradle-build.log" | head -n 260 || true
-              echo "== Last 160 lines =="
-              tail -n 160 "$RUNNER_TEMP/gradle-build.log"
+              echo "== Gradle exited $rc: compiler / failure diagnostics =="
+              grep -E "^e: |^w: |FAILURE:|What went wrong:|^> |^   > |^Caused by:|A problem occurred" "$RUNNER_TEMP/gradle-build.log" | head -n 220 || true
+              echo "== First 45 lines =="
+              head -n 45 "$RUNNER_TEMP/gradle-build.log"
+              echo "== Last 45 lines =="
+              tail -n 45 "$RUNNER_TEMP/gradle-build.log"
             } > out/gradle-log-excerpt.txt
           fi
           exit "$rc"

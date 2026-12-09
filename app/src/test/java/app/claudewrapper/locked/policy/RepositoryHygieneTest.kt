@@ -163,6 +163,66 @@ class RepositoryHygieneTest {
     }
 
     @Test
+    fun kotlinBlockCommentsNeverContainAccidentalNestedOpeners() {
+        // Kotlin block comments NEST: writing `dir/*.part` inside KDoc embeds `/*`, so the next `*/`
+        // closes only the inner comment and silently comments out real code (run 48193597771).
+        val problems = mutableListOf<String>()
+        val roots = listOf("app/src/main", "app/src/test", "app/src/androidTest").map { RepoLocator.file(it) }
+        for (root in roots.filter { it.exists() }) {
+            root.walkTopDown().filter { it.isFile && it.extension == "kt" }.forEach { f ->
+                val s = f.readText()
+                var i = 0
+                var line = 1
+                while (i < s.length) {
+                    val c = s[i]
+                    val n = s.getOrNull(i + 1)
+                    when {
+                        c == '\n' -> { line++; i++ }
+                        c == '/' && n == '/' -> {
+                            while (i < s.length && s[i] != '\n') i++
+                        }
+                        c == '"' && s.startsWith("\"\"\"", i) -> {
+                            val end = s.indexOf("\"\"\"", i + 3)
+                            val stop = if (end == -1) s.length else end + 3
+                            line += s.substring(i, stop).count { it == '\n' }
+                            i = stop
+                        }
+                        c == '"' || c == '\'' -> {
+                            val quote = c
+                            i++
+                            while (i < s.length && s[i] != quote && s[i] != '\n') {
+                                if (s[i] == '\\') i++
+                                i++
+                            }
+                            i++
+                        }
+                        c == '/' && n == '*' -> {
+                            val startLine = line
+                            var depth = 1
+                            i += 2
+                            while (i < s.length && depth > 0) {
+                                when {
+                                    s[i] == '\n' -> { line++; i++ }
+                                    s[i] == '/' && s.getOrNull(i + 1) == '*' -> {
+                                        depth++
+                                        if (depth == 2) problems.add("${f.name}:$startLine nested /* inside block comment")
+                                        i += 2
+                                    }
+                                    s[i] == '*' && s.getOrNull(i + 1) == '/' -> { depth--; i += 2 }
+                                    else -> i++
+                                }
+                            }
+                            if (depth != 0) problems.add("${f.name}:$startLine unclosed block comment")
+                        }
+                        else -> i++
+                    }
+                }
+            }
+        }
+        assertEquals(problems.joinToString("\n"), emptyList<String>(), problems)
+    }
+
+    @Test
     fun rootBuildscriptDoesNotDependOnStageTwoAccessorsOrTopLevelVals() {
         val text = RepoLocator.file("build.gradle.kts").readText()
         val stageOne = text.substringBefore("\nplugins {")

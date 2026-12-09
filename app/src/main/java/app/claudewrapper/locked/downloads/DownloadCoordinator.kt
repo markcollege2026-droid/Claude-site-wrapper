@@ -39,7 +39,7 @@ import java.util.concurrent.atomic.AtomicBoolean
  * - `blob:`: same-origin verified first-party page only; read in <=64 KiB slices via bounded O(1)
  *   `evaluateJavascript` slot polling (NO `addJavascriptInterface`, NO whole-blob base64), cancelled
  *   if primary navigates ([navigationGenerationProvider] changes) or per-chunk timeout expires.
- * - Writes go to `files/tmp-downloads/*.part`, fsync + rename to `files/completed/<unique name>`;
+ * - Writes go to `.part` files under `files/tmp-downloads/`, fsync + rename to `files/completed/<name>`;
  *   `.part` files are deleted on every failure/cancel. Sharing uses a non-exported `FileProvider`.
  */
 class DownloadCoordinator(
@@ -188,7 +188,7 @@ class DownloadCoordinator(
         var current = startUrl
         val startHost = (ParsedUrl.parse(startUrl) as ParsedUrl.Https).host
         var hops = 0
-        while (true) {
+        redirectLoop@ while (true) {
             checkLive(epoch)
             if (hops > MAX_REDIRECT_HOPS) throw DownloadAbort("TOO_MANY_REDIRECTS")
             val conn = (URL(current).openConnection() as HttpURLConnection).apply {
@@ -213,7 +213,7 @@ class DownloadCoordinator(
                         is DownloadPolicy.Decision.HttpsAllowed -> {
                             current = next.url
                             hops++
-                            continue
+                            continue@redirectLoop
                         }
                         is DownloadPolicy.Decision.Denied -> throw DownloadAbort(next.reason)
                         else -> throw DownloadAbort("REDIRECT_SCHEME_REFUSED")
