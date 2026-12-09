@@ -7,7 +7,9 @@ compileSdk = "36"
 targetSdk = "36"
 minSdk = "26"
 
-androidx-core-ktx = "1.19.1"
+# core/core-ktx 1.19.x requires compileSdk >= 37 (CI run 48193093571 checkDebugAarMetadata);
+# keep the API-36-compatible line while compileSdk/targetSdk remain 36.
+androidx-core-ktx = "1.18.0"
 androidx-appcompat = "1.8.0"
 androidx-activity = "1.13.0"
 androidx-webkit = "1.18.0"

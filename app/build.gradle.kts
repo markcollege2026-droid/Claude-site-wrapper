@@ -81,9 +81,7 @@ android {
         abortOnError = true
         checkReleaseBuilds = true
         checkDependencies = false
-        htmlReport = true
-        xmlReport = true
-        textReport = true
+        // AGP 9 always emits HTML/XML/TXT lint reports; htmlReport/xmlReport/textReport are deprecated.
     }
 }
 
