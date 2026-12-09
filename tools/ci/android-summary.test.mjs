@@ -57,7 +57,7 @@ test('nested lint <location/> tags classify Error vs Warning and fail closed', (
   });
   assert.match(md, /`FAILURE`/);
   assert.match(md, /Android Lint \(debug\) \| ❌ 1 errors \| 1 warnings/);
-  assert.match(md, /`Error` `CleartextTrafficPermitted`/);
+  assert.match(md, /`Error` `CleartextTrafficPermitted` \(AndroidManifest\.xml:3\)/);
   assert.doesNotMatch(md, /token=abc|`Informational`/);
 });
 

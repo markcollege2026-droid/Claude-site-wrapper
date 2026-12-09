@@ -1,5 +1,6 @@
 package app.claudewrapper.locked.net
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
@@ -38,6 +39,7 @@ class ProxyBinding(
     val isReady: Boolean get() = state is State.Bound
 
     /** Always invokes [onState] on the main thread when state settles (including if already settled). */
+    @SuppressLint("RequiresFeature") // PROXY_OVERRIDE is checked below BEFORE ProxyController.getInstance().
     @Synchronized
     fun bindLoopback(port: Int, onState: (State) -> Unit) {
         require(port in 1..65535) { "Invalid loopback port" }

@@ -81,16 +81,21 @@ const lintTop = [];
 if (existsSync(lintPath)) {
   const xml = readFileSync(lintPath, 'utf8');
   // Lint <issue ...> wraps child <location .../> elements; stop at the opening tag's '>'.
-  for (const im of xml.matchAll(/<issue\b([^>]*?)\/?>/g)) {
+  for (const im of xml.matchAll(/<issue\b([^>]*?)(\/?)>/g)) {
     const attrs = im[1];
     const sev = (attrs.match(/\bseverity="([^"]+)"/) || [])[1] || '';
     if (sev === 'Error' || sev === 'Fatal') lintErrors++;
     else if (sev === 'Warning') lintWarnings++;
     else continue; // Informational entries are neither errors nor warnings.
     if (lintTop.length < 20) {
+      const rest = im[2] === '/' ? '' : xml.slice(im.index + im[0].length);
+      const end = rest.indexOf('</issue>');
+      const body = end === -1 ? '' : rest.slice(0, end);
+      const loc = body.match(/<location\b[^>]*\bfile="([^"]+)"[^>]*\bline="(\d+)"/) || body.match(/<location\b[^>]*\bfile="([^"]+)"/);
+      const where = loc ? ` (${unescapeXml(loc[1]).replace(/^.*\/app\//, 'app/')}${loc[2] ? ':' + loc[2] : ''})` : '';
       const id = (attrs.match(/\bid="([^"]+)"/) || [])[1] || 'issue';
       const msg = (attrs.match(/\bmessage="([^"]+)"/) || [])[1] || '';
-      lintTop.push(`- \`${sev}\` \`${id}\`: ${redact(unescapeXml(msg)).slice(0, 240)}`);
+      lintTop.push(`- \`${sev}\` \`${id}\`${where}: ${redact(unescapeXml(msg)).slice(0, 220)}`);
     }
   }
 }

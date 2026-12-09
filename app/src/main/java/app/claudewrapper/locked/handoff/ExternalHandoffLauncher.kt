@@ -7,6 +7,7 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.SystemClock
 import androidx.browser.customtabs.CustomTabsIntent
+import androidx.core.net.toUri
 import app.claudewrapper.locked.R
 import app.claudewrapper.locked.policy.ExternalRouteDecider
 import app.claudewrapper.locked.policy.ParsedUrl
@@ -33,7 +34,8 @@ class ExternalHandoffLauncher(
         if (parsed.host == PLAY_HOST && !isOfficialClaudePlayListing(parsed)) return false
 
         lastLaunchAtMs = now
-        val uri = Uri.parse(route.canonicalHttpsUrl)
+        // Intent data Uri built ONLY after strict ParsedUrl validation above (never used for policy).
+        val uri = route.canonicalHttpsUrl.toUri()
         return try {
             val customTabs = CustomTabsIntent.Builder()
                 .setShowTitle(true)

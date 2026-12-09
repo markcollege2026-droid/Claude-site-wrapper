@@ -6,6 +6,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.Message
 import android.os.SystemClock
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebBackForwardList
 import android.webkit.WebHistoryItem
 import android.webkit.WebResourceRequest
@@ -125,6 +126,9 @@ class PrimaryWebViewController(
     private val client = object : PolicyWebViewClient(app) {
         override val topLevelSurface: Surface = Surface.PRIMARY_DOCUMENT
         override val listener: PolicyWebViewClient.Listener = clientListener
+
+        override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean =
+            super.onRenderProcessGone(view, detail) // consumes crash -> clientListener.onRendererGone()
 
         override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
             val raw = request.url?.toString()

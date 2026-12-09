@@ -81,6 +81,9 @@ android {
         abortOnError = true
         checkReleaseBuilds = true
         checkDependencies = false
+        // Target/compile SDK 36 is an explicit project gate (CI apk_inspect asserts targetSdk 36);
+        // androidx.core 1.19+ requires compileSdk 37 (see docs/blockers.md). All other checks stay on.
+        disable += setOf("OldTargetApi", "GradleDependency")
         // AGP 9 always emits HTML/XML/TXT lint reports; htmlReport/xmlReport/textReport are deprecated.
     }
 }

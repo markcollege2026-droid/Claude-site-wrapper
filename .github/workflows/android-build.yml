@@ -205,6 +205,7 @@ jobs:
           SUFFIX="$(grep -E '^DEBUG_APP_ID_SUFFIX=' gradle.properties | cut -d= -f2- | tr -d '\r')"
           if [ -n "${DEBUG_APP_ID_SUFFIX+x}" ]; then SUFFIX="$DEBUG_APP_ID_SUFFIX"; fi
           DBG="app/build/outputs/apk/debug/app-debug.apk"
+          PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tools/ci -p 'test_*.py'
           {
             echo "== Debug APK =="
             if [ ! -f "$DBG" ]; then
@@ -215,22 +216,27 @@ jobs:
             ls -l "$DBG" | awk '{print "bytes=" $5}'
             sha256sum "$DBG"
             "$APKSIGNER" verify --verbose --print-certs "$DBG"
-            "$AAPT2" dump badging "$DBG" | grep -E "^(package:|sdkVersion:|targetSdkVersion:|uses-permission:|launchable-activity:|application-label:)"
-            # Invariants on the packaged binary (F-04, F-22):
-            "$AAPT2" dump badging "$DBG" | grep -q "package: name='${BASE_ID}${SUFFIX}'"
-            "$AAPT2" dump badging "$DBG" | grep -q "sdkVersion:'26'"
-            "$AAPT2" dump badging "$DBG" | grep -q "targetSdkVersion:'36'"
-            perms="$("$AAPT2" dump permissions "$DBG" | grep '^uses-permission:' || true)"
-            echo "$perms"
-            test "$(printf '%s\n' "$perms" | grep -c 'android.permission.INTERNET')" -eq 1
-            test "$(printf '%s\n' "$perms" | grep -c '^uses-permission:')" -eq 1
+            "$AAPT2" dump badging "$DBG" > out/badging-debug.txt
+            "$AAPT2" dump permissions "$DBG" > out/permissions-debug.txt
+            "$AAPT2" dump xmltree --file AndroidManifest.xml "$DBG" > out/manifest-tree-debug.txt
+            head -n 30 out/badging-debug.txt
+            echo "== aapt2 dump permissions =="
+            cat out/permissions-debug.txt
+            echo "== Merged uses-sdk & permission declarations (xmltree) =="
+            grep -A5 'E: uses-sdk' out/manifest-tree-debug.txt || true
+            grep -A6 'E: permission ' out/manifest-tree-debug.txt || true
+            # Packaged-binary invariants (F-04, F-22). Source manifest declares INTERNET only; AndroidX
+            # merges ONE app-scoped signature permission for ContextCompat dynamic receivers on API 26-32.
+            python3 tools/ci/verify-apk-metadata.py --package "${BASE_ID}${SUFFIX}" out/badging-debug.txt out/manifest-tree-debug.txt
             REL_DIR="app/build/outputs/apk/release"
             if [ "${SIGNING_CONFIGURED:-false}" = "true" ] && [ -f "$REL_DIR/app-release.apk" ]; then
               echo "== Signed Release APK =="
               sha256sum "$REL_DIR/app-release.apk"
               "$APKSIGNER" verify --verbose --print-certs "$REL_DIR/app-release.apk"
-              "$AAPT2" dump badging "$REL_DIR/app-release.apk" | grep -E "^(package:|sdkVersion:|targetSdkVersion:|launchable-activity:)"
-              "$AAPT2" dump badging "$REL_DIR/app-release.apk" | grep -q "package: name='${BASE_ID}'"
+              "$AAPT2" dump badging "$REL_DIR/app-release.apk" > out/badging-release.txt
+              "$AAPT2" dump xmltree --file AndroidManifest.xml "$REL_DIR/app-release.apk" > out/manifest-tree-release.txt
+              grep -E "^(package:|sdkVersion:|targetSdkVersion:|uses-permission:|launchable-activity:)" out/badging-release.txt
+              python3 tools/ci/verify-apk-metadata.py --package "${BASE_ID}" out/badging-release.txt out/manifest-tree-release.txt
             else
               echo "== Release APK =="
               ls -la "$REL_DIR" || true

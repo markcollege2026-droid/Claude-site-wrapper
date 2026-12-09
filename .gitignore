@@ -23,6 +23,11 @@ node_modules/
 /out/
 tools/site-map/out/
 *.hprof
+
+# Python stdlib CI gate cache
+__pycache__/
+*.pyc
+
 test-results/
 screenshots/
 .arena/

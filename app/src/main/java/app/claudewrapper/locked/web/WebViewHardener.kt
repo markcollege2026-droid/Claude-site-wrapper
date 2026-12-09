@@ -177,7 +177,12 @@ abstract class PolicyWebViewClient(
         if (request.isForMainFrame) {
             val raw = request.url?.toString()
             if (!raw.equals("about:blank", ignoreCase = true)) {
-                listener.onMainFrameServerOrNetworkFailure(raw, "NET_ERROR_${error.errorCode}")
+                val code = if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_RESOURCE_ERROR_GET_CODE)) {
+                    error.errorCode
+                } else {
+                    -1
+                }
+                listener.onMainFrameServerOrNetworkFailure(raw, "NET_ERROR_$code")
             }
         }
     }
