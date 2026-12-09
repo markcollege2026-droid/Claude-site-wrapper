@@ -14,7 +14,6 @@ import java.net.ServerSocket
 import java.net.Socket
 import java.net.SocketTimeoutException
 import java.nio.charset.StandardCharsets
-import java.util.Collections
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.RejectedExecutionException
@@ -77,7 +76,8 @@ class EgressProxy(
     private val permits = Semaphore(maxConcurrentTunnels)
     private val activeTunnels = AtomicInteger(0)
     private val openSockets: MutableSet<Socket> = ConcurrentHashMap.newKeySet()
-    private val recentRefusals = Collections.synchronizedList(ArrayDeque<String>())
+    // Guarded by synchronized(recentRefusals); wrapping a Deque in synchronizedList broke addLast/removeFirst.
+    private val recentRefusals = ArrayDeque<String>()
 
     private val acceptedCount = AtomicLong()
     private val allowedCount = AtomicLong()

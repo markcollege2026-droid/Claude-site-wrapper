@@ -122,7 +122,8 @@ class EgressProxyTest {
     fun refusesUnlistedHostNon443UserinfoAndHostMismatchWithoutDialing() {
         val dials = AtomicInteger()
         val dialer = EgressProxy.Dialer { _, _, _ -> dials.incrementAndGet(); Socket() }
-        EgressProxy(policy, dialer = dialer).use { proxy ->
+        // refusalLogCapacity = 2 exercises both addLast and removeFirst ring eviction on real 403s.
+        EgressProxy(policy, dialer = dialer, refusalLogCapacity = 2).use { proxy ->
             val port = proxy.start()
             val cases = listOf(
                 "CONNECT evil.example:443 HTTP/1.1\r\n\r\n" to " 403 ",
@@ -141,6 +142,7 @@ class EgressProxyTest {
             val m = proxy.metrics()
             assertTrue(m.refused >= 5)
             assertTrue(m.malformed >= 2)
+            assertEquals(2, m.recentRefusals.size)
             assertTrue(m.recentRefusals.none { it.contains('@') })
         }
     }

@@ -71,7 +71,8 @@ class UrlPolicy(
             return AllowDecision.deny(surface, url.host, "DENY:surface-not-granted", raw)
         }
 
-        val pathMatched = capable.filter { it.matchesPath(url.path) }
+        // CONNECT host:443 is surface-blind to HTTP paths: path pins apply to URL surfaces, not TUNNEL.
+        val pathMatched = if (surface == Surface.TUNNEL) capable else capable.filter { it.matchesPath(url.path) }
         if (pathMatched.isEmpty()) {
             return AllowDecision.deny(surface, url.host, "DENY:path-outside-pin", raw)
         }

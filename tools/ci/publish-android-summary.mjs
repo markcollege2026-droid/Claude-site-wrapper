@@ -65,7 +65,9 @@ for (const f of junitFiles) {
       const lines = unescapeXml(fm[2] || '').split(/\r\n|\r|\n/).filter((l) => l.trim());
       // Include the second line when a CR/LF split separates request/message from actual outcome.
       let detail = lines[0] || fm[1];
-      if (lines[1] && !/expected|->|Exception|Error:/.test(detail)) detail = `${detail} | ${lines[1].trim()}`;
+      if (lines[1] && !/^\s*at\s+/.test(lines[1]) && !/expected:|->/.test(detail)) {
+        detail = `${detail} | ${lines[1].trim()}`;
+      }
       failedCases.push(`- \`${unescapeXml(strAttr('classname'))}.${unescapeXml(strAttr('name'))}\`: ${redact(detail).slice(0, 380)}`);
     }
   }

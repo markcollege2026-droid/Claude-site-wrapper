@@ -237,13 +237,15 @@ class RepositoryHygieneTest {
         val text = RepoLocator.file("build.gradle.kts").readText()
         val stageOne = text.substringBefore("\nplugins {")
         assertTrue("Expected a buildscript block", stageOne.contains("buildscript {"))
-        // Ignore string literals such as "gradle/libs.versions.toml" and comments.
+        // Mask the TOML path literal ("gradle/libs.versions.toml" is not the type-safe catalog accessor)
+        // and strip comments; accessor usage has start/whitespace/'('/'=' before `libs.`.
         val codeOnly = stageOne
-            .replace(Regex("\"\"\"[\\s\\S]*?\"\"\""), "\"\"")
-            .replace(Regex("\"(?:\\\\.|[^\"\\\\])*\""), "\"\"")
+            .replace("gradle/libs.versions.toml", "kgp-version-file")
             .replace(Regex("(?m)//.*$"), "")
-            .replace(Regex("/\\*[\\s\\S]*?\\*/"), "")
-        assertFalse("Stage-1 buildscript must not use type-safe `libs`", Regex("\\blibs\\.").containsMatchIn(codeOnly))
+        assertFalse(
+            "Stage-1 buildscript must not use type-safe `libs`",
+            Regex("(^|[\\s(=])libs\\.[a-zA-Z]").containsMatchIn(codeOnly),
+        )
         val after = text.substringAfter("\nplugins {")
         for (m in Regex("(?m)^val\\s+(\\w+)").findAll(after)) {
             val v = m.groupValues[1]
