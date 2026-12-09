@@ -31,25 +31,71 @@ a manual QA gate in [`docs/manual-qa.md`](manual-qa.md).
 
 ## Recorded CI verification
 
-### Commit `af89ac4adb6d1dd30453b90a0132fd5623032fad`
+### Canonical green build + emulator run — commit `9aa251645be6029e5e752faaa30500f8483000f5`
 
-- **Build & policy run:** [`48200194664`](https://github.com/markcollege2026-droid/Claude-site-wrapper/actions/runs/48200194664) — `SUCCESS`;
-  Check Run **`android-build-diagnostics`** [`147951320753`](https://github.com/markcollege2026-droid/Claude-site-wrapper/runs/147951320753).
+- **Runs:** opt-in full run [`48203949445`](https://github.com/markcollege2026-droid/Claude-site-wrapper/actions/runs/48203949445)
+  (`workflow_dispatch`, `run_emulator=true`) — **`SUCCESS`** (both jobs); push run
+  [`48203786424`](https://github.com/markcollege2026-droid/Claude-site-wrapper/actions/runs/48203786424) — **`SUCCESS`**.
+- **Check Runs on `9aa2516`:**
+  - [`147963449015`](https://github.com/markcollege2026-droid/Claude-site-wrapper/runs/147963449015) `android-build-diagnostics` — `success`
+  - [`147964352383`](https://github.com/markcollege2026-droid/Claude-site-wrapper/runs/147964352383) `android-emulator-smoke` — `success`
 - **Gates:** Node (`sanitize` 11/11, `corpus` 3/3, `android-summary` 4/4, map `--check` 98 rules / 108 hosts / 116 literals,
-  `verify-artifact.mjs`) `success`; Gradle `lintDebug testDebugUnitTest assembleDebug assembleRelease` `success`;
+  `verify-artifact.mjs`) `success`; Python APK gate 11/11 stdlib tests + `APK_GATE_OK`; Gradle
+  `lintDebug testDebugUnitTest assembleDebug assembleDebugAndroidTest assembleRelease` `success`;
   JVM **97/97 tests across 17 suites** (0 failures / errors / skipped); Android Lint **0 errors, 0 warnings**
-  (only intentional SDK-36 `OldTargetApi` / `GradleDependency` disabled); APK gate `APK_GATE_OK` (11 stdlib verifier tests also run in CI).
-- **Debug APK (`claude-wrapper-debug-apk` + `claude-wrapper-verification` uploaded):**
-  - Size **4,121,151 bytes**; SHA-256 **`6cc193dd494394988e9815d399a92ddb99c0e4e4f9b18a7f218bd023d2dda85e`** (`SHA256SUMS.debug`).
-  - `apksigner`: `Verifies`, APK Signature Scheme **v2=true** (v1/v3/v3.1/v4=false), 1 signer `C=US, O=Android, CN=Android Debug`,
-    RSA 2048, runner-ephemeral cert SHA-256 `5b77f20f53f7904f8f0a90f72be174f3dd80ea966af3f1da25de947138bf8a62`.
+  (only intentional SDK-36 `OldTargetApi` / `GradleDependency` disabled).
+- **Debug APK (`claude-wrapper-debug-apk`, 4,187,856-byte artifact ZIP):**
+  - `app-debug.apk`: **4,121,151 bytes**; SHA-256 **`6e33aa20d95d2d52c0ab0f297f19f6f59b440cd606a23f394097d11df90ba123`**.
+  - `apksigner`: `Verifies`, APK Signature Scheme **v2=true** (v1/v3/v3.1/v4=false), `C=US, O=Android, CN=Android Debug` (RSA 2048).
   - Identity: `app.claudewrapper.locked.debug` `versionCode=1` / `versionName=1.0.0`, label `Claude (Locked)`, launcher `app.claudewrapper.locked.MainActivity`.
-  - SDK: `minSdkVersion:'26'` / `targetSdkVersion:'36'` in badging **and** `<uses-sdk>` `minSdkVersion=26` / `targetSdkVersion=36` in xmltree.
-  - Permissions: `android.permission.INTERNET` once + `app.claudewrapper.locked.debug.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`
-    (AndroidX Core merge) with `<permission android:protectionLevel="0x00000002">` (`signature`); zero other permissions.
-- **Release:** `app-release-unsigned.apk` (3,090,729 bytes) built because signing secrets were absent; **not** published as a signed release.
-- **Emulator smoke history:**
-  1. Run [`48200578844`](https://github.com/markcollege2026-droid/Claude-site-wrapper/actions/runs/48200578844) (Check Run `147952998248`, `af89ac4`): failed before `out/` markers existed; `androidTest` was also being compiled inside `emulator-smoke` under a *different* runner's ephemeral debug key than `app-debug.apk`.
-  2. Commit `02e8dbdfa466357cdc7c5a9e7e2fbea4252468de` push run [`48201666121`](https://github.com/markcollege2026-droid/Claude-site-wrapper/actions/runs/48201666121) / Check Run [`147955760817`](https://github.com/markcollege2026-droid/Claude-site-wrapper/runs/147955760817) — `SUCCESS` (97/97 JVM, Lint 0/0, `APK_GATE_OK`): built `app-debug.apk` (4,121,151 B, SHA-256 `f1e66942e97c512fa1cf8fd9a1388ee3512789afe5d7b5e69e63ab0f6111bd6f`) and `app-debug-androidTest.apk` (393,629 B, SHA-256 `127a25cb53c27c5b6b1ba7973df19ef380eeb1162767e9b8b5054bdefcfa75e1`) together; `Signer match OK` cert SHA-256 `7d6a0ca34454b7e200e3b5ee400f2f4cec6e32fb524452f7e49602182856f229`; binary `<instrumentation>` verified `androidx.test.runner.AndroidJUnitRunner` + `targetPackage="app.claudewrapper.locked.debug"`.
-  3. Run [`48201883114`](https://github.com/markcollege2026-droid/Claude-site-wrapper/actions/runs/48201883114) (Check Run `147956582391`, `02e8dbd`): new preflight log exposed the original early exit—`upload-artifact` preserved LCA prefixes (`artifacts/debug/app/...`, `artifacts/debug/out/SHA256SUMS.debug`), so flat-path lookup failed before emulator start. Fixed by staging a flat bundle in `${{ runner.temp }}/claude-debug-bundle/` **and** resolving `SHA256SUMS.debug` / both APKs layout-independently via `find` with per-basename SHA-256 checks (dry-run tested across flat + nested layouts and hash/cert/instrumentation failures).   4. Push run [`48202307539`](https://github.com/markcollege2026-droid/Claude-site-wrapper/actions/runs/48202307539) / Check Run [`147957786757`](https://github.com/markcollege2026-droid/Claude-site-wrapper/runs/147957786757) (`d678804`) — `SUCCESS`; opt-in dispatch [`48202441364`](https://github.com/markcollege2026-droid/Claude-site-wrapper/actions/runs/48202441364) (Check Run `147959208298`): flat bundle + both APK hashes passed preflight (`app-debug.apk` `058d8231…c8354`, `app-debug-androidTest.apk` `a1f3c00c…f64f1`), then emulator booted, but pinned `android-emulator-runner@a421e438…` (`src/script-parser.ts` + `src/main.ts`) splits **every** `script:` line into a separate `sh -c` process (Ubuntu `sh` = dash: `set -o pipefail` is illegal on line 1, and variables/multiline blocks cannot persist across lines). Also caught preflight's `test -n … && test …` left-of-`&&` not tripping `set -e` when preinstalled `apksigner` output was unparsed. Fixed by moving the driver to `tools/ci/run-emulator-smoke.sh` behind single-line `script: bash tools/ci/run-emulator-smoke.sh`, and replacing `&&` chains in preflight with explicit fail-closed `if` guards + full `apksigner` output capture (dry-run tested through an exact `parseScript` + `sh -c` loop across flat/nested layouts × ok / bad-hash / cert-mismatch / empty-cert / crash).   5. Push run [`48203186414`](https://github.com/markcollege2026-droid/Claude-site-wrapper/actions/runs/48203186414) (`f8feb11`) — `SUCCESS`; dispatch [`48203376685`](https://github.com/markcollege2026-droid/Claude-site-wrapper/actions/runs/48203376685) (Check Run `147961893588`): fail-closed preflight showed preinstalled build-tools **37.0.0** `apksigner` labels digests `V2 Signer: certificate SHA-256 digest:` (both APKs matched: `e365a42110d2b2973fb8c6e06c97478ede9004cd66f888f05fab6e2b442acde1`) where 36.0.0 used `Signer #1 certificate SHA-256 digest:`. Both `apk_inspect` and preflight now accept either label. Re-run result: recorded below once dispatched.
-- **Still unverified (device / credentials required):** every item in [`docs/blockers.md`](blockers.md) §3 and [`docs/manual-qa.md`](manual-qa.md) (credentialed Google/Apple/email/MFA, human challenge completion, authenticated chat/uploads/artifacts/connectors/billing, release-keystore signing).
+  - SDK: `minSdkVersion:'26'` / `targetSdkVersion:'36'` in badging **and** `<uses-sdk>` `26` / `36` in binary xmltree.
+  - Permissions: `android.permission.INTERNET` once + AndroidX-merged `app.claudewrapper.locked.debug.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`
+    with `<permission android:protectionLevel="0x00000002">` (`signature`); zero other permissions.
+- **Same-key instrumentation APK (in `claude-wrapper-debug-apk` + `SHA256SUMS.debug`):**
+  - `app-debug-androidTest.apk`: **393,629 bytes**; SHA-256 **`1ba3ed31d9ab9546336667dddddfebb75fd6ce32e1180639630163880fe93562`**;
+    package `app.claudewrapper.locked.debug.test`, `androidx.test.runner.AndroidJUnitRunner`, `targetPackage="app.claudewrapper.locked.debug"`.
+  - `Signer match OK` in `apk_inspect` **and** emulator preflight (apksigner 36.0.0 & 37.0.0 formats): runner-ephemeral cert SHA-256
+    `7783f4f5689e0926ff9a92bbb17c20c8daf9f4939008f2d6ed50bda601f5f599`.
+- **Real-device-class emulator smoke (`claude-wrapper-emulator-smoke`, 128,401-byte ZIP):**
+  - KVM AVD: **API 34** `sdk_phone64_x86_64` (`emulator-5554`), System WebView **`com.android.webview` `113.0.5672.136`** (multiprocess enabled).
+  - Both downloaded APKs re-hashed against `SHA256SUMS.debug` and installed (`Success`).
+  - `WrapperSmokeTest`: **`OK (3 tests)`** in 0.214 s, `am instrument exit=0`, `INSTRUMENTATION_CODE: -1`:
+    `hardenedWebViewDisablesFilesContentMixedContentAndThirdPartyCookies`,
+    `loopbackProxyRefusesUnlistedHostsBeforeDialing` (real loopback `CONNECT` `403` refusals before dialing),
+    `defaultDenyAppliesAcrossEverySurfaceOnDevice`.
+  - `MainActivity` cold launch: `Status: ok`, `LaunchState: COLD` (`TotalTime: 1199 ms`); logged-out screenshot **140,565 bytes**.
+- **Other artifacts:** `claude-wrapper-verification` (111,275-byte ZIP: Lint HTML/XML/TXT, JUnit XML/HTML, allowlist JSON/MD/Kotlin + TSV,
+  badging / permissions / xmltree / apksigner outputs, Node logs).
+- **Release:** `app-release-unsigned.apk` (3,090,729 bytes) compiled; signing secrets were absent, so it was **not** published as a signed release.
+
+### Earlier green build milestones
+
+| Commit | Push run | `android-build-diagnostics` Check Run | Result |
+| --- | --- | --- | --- |
+| `af89ac4` | [`48200194664`](https://github.com/markcollege2026-droid/Claude-site-wrapper/actions/runs/48200194664) | `147951320753` | First Lint **0/0** + green badging/xmltree APK gate (debug APK SHA-256 `6cc193dd…a85e`) |
+| `02e8dbd` | [`48201666121`](https://github.com/markcollege2026-droid/Claude-site-wrapper/actions/runs/48201666121) | [`147955760817`](https://github.com/markcollege2026-droid/Claude-site-wrapper/runs/147955760817) | Same-job `assembleDebugAndroidTest` + signer/targetPackage gate green |
+| `d678804` | [`48202307539`](https://github.com/markcollege2026-droid/Claude-site-wrapper/actions/runs/48202307539) | [`147957786757`](https://github.com/markcollege2026-droid/Claude-site-wrapper/runs/147957786757) | Flat `${{ runner.temp }}` debug bundle staging green |
+| `f8feb11` | [`48203186414`](https://github.com/markcollege2026-droid/Claude-site-wrapper/actions/runs/48203186414) | — | Single-line `bash tools/ci/run-emulator-smoke.sh` build green |
+
+### Emulator bring-up failures diagnosed & fixed (all via Check Runs, no raw-log access)
+
+1. **`48200578844`** (`af89ac4`, Check Run `147952998248`) — failed before `out/` markers existed; `androidTest` was also being compiled in
+   `emulator-smoke` under a *different* runner's ephemeral debug key than `app-debug.apk`. Fixed by building `assembleDebugAndroidTest` in
+   `policy-and-build`, asserting target/test cert equality, and persisting preflight + stage logs.
+2. **`48201883114`** (`02e8dbd`, Check Run `147956582391`) — new preflight log showed `upload-artifact` preserved LCA prefixes
+   (`artifacts/debug/app/...`, `artifacts/debug/out/SHA256SUMS.debug`), explaining the early exit above. Fixed with flat
+   `${{ runner.temp }}/claude-debug-bundle/` staging **and** layout-independent `find` + per-basename SHA-256 verification.
+3. **`48202441364`** (`d678804`, Check Run `147959208298`) — flat bundle + both APK hashes passed; pinned `android-emulator-runner@a421e438…`
+   (`src/script-parser.ts` / `src/main.ts`) runs each `script:` line in a separate `sh -c` (dash: `set -o pipefail` illegal; no multiline state).
+   Also caught bare `test -n … && test …` left of `&&` bypassing `errexit`. Fixed with single-line `bash tools/ci/run-emulator-smoke.sh` and
+   explicit fail-closed `if` guards + full `apksigner` output capture.
+4. **`48203376685`** (`f8feb11`, Check Run `147961893588`) — preinstalled build-tools **37.0.0** `apksigner` prints
+   `V2 Signer: certificate SHA-256 digest: <hex>` (two `": "` separators; both APKs matched `e365a421…acde1`) vs 36.0.0's
+   `Signer #1 certificate SHA-256 digest: <hex>`. Both parsers now extract and validate the trailing 64-hex digest (case-normalized)
+   under either label; dry-run tested match, case-normalization, and mismatch in both formats.
+
+### Still unverified (device / credentials required)
+
+Every item in [`docs/blockers.md`](blockers.md) §3 and [`docs/manual-qa.md`](manual-qa.md): credentialed Google/Apple/email/MFA completion,
+human challenge completion on a residential/mobile IP, authenticated chat/uploads/artifacts/connectors/billing, release-keystore signing,
+and physical-device OEM/WebView variations (emulator used AOSP WebView 113 on API 34).

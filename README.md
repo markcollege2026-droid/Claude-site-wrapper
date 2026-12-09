@@ -105,8 +105,9 @@ explicitly records "secrets absent" and **never uploads it as a signed release**
   `${applicationId}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` at `signature` base level). Only the
   intentional SDK-36 pins `OldTargetApi` / `GradleDependency` are disabled in Lint (see
   `app/build.gradle.kts` and `docs/blockers.md`). Reference green run:
-  [`48200194664`](https://github.com/markcollege2026-droid/Claude-site-wrapper/actions/runs/48200194664)
-  (`af89ac4`, Check Run `147951320753`: 97/97 JVM tests across 17 suites, Lint 0 errors / 0 warnings);
+  [`48203949445`](https://github.com/markcollege2026-droid/Claude-site-wrapper/actions/runs/48203949445)
+  (`9aa2516`, Check Runs `147963449015` + `147964352383`: 97/97 JVM tests across 17 suites, Lint 0 errors / 0 warnings,
+  APK gate + same-key signer match, and API-34 emulator `WrapperSmokeTest` `OK (3 tests)`);
   full numbers are in [`docs/flaw-verification.md`](docs/flaw-verification.md#recorded-ci-verification).
   CI debug APKs use each runner's ephemeral debug keystore—compare cert digests against that run's
   `apk-inspection.txt`, not across runs.

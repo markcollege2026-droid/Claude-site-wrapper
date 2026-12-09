@@ -30,7 +30,7 @@ vs release `app.claudewrapper.locked`).
 - [ ] `apksigner verify --verbose --print-certs app-release.apk` shows your release certificate, not
       `CN=Android Debug`. Debug APK is signed only with the local/CI debug key (each CI runner generates
       its own ephemeral debug key—compare against that run's `apk-inspection.txt`, not an older run;
-      e.g. run `48200194664` debug APK SHA-256 `6cc193dd494394988e9815d399a92ddb99c0e4e4f9b18a7f218bd023d2dda85e`).
+      e.g. run `48203949445` debug APK SHA-256 `6e33aa20d95d2d52c0ab0f297f19f6f59b440cd606a23f394097d11df90ba123`).
 - [ ] `aapt2 dump permissions` lists `android.permission.INTERNET` plus at most the AndroidX-merged,
       app-scoped `${applicationId}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` whose `<permission>` entry
       has `protectionLevel=0x2` (`signature`; checked in CI by `tools/ci/verify-apk-metadata.py`)—never
