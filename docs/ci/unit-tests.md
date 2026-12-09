@@ -1,8 +1,8 @@
 # JVM unit test report
 
-Generated 2026-12-08T23:37Z by `.github/workflows/android-build.yml` (run [48188290546](https://github.com/markcollege2026-droid/Claude-site-wrapper/actions/runs/48188290546)).
+Generated 2026-12-09T00:18Z by `.github/workflows/android-build.yml` (run [48194630857](https://github.com/markcollege2026-droid/Claude-site-wrapper/actions/runs/48194630857)).
 
-**71 test cases, 0 failed.**
+**72 test cases, 0 failed.**
 
 | class | test | result |
 | --- | --- | --- |
@@ -13,6 +13,7 @@ Generated 2026-12-08T23:37Z by `.github/workflows/android-build.yml` (run [48188
 | `ManifestPolicyTest` | `manifestHasNoDeepLinksAndNoQueries` | pass |
 | `ManifestPolicyTest` | `manifestRequestsOnlyNetworkPermissions` | pass |
 | `ManifestPolicyTest` | `networkSecurityConfigDocumentsTheSameHostsAsThePolicy` | pass |
+| `ManifestPolicyTest` | `appLockerExemptionMarkerIsPresentAndWellFormed` | pass |
 | `ManifestPolicyTest` | `noKeystoreIsCommitted` | pass |
 | `SourceInvariantsTest` | `everyWebViewIsCreatedThroughTheHardenedFactory` | pass |
 | `SourceInvariantsTest` | `incomingIntentsAreNeverUsedAsNavigation` | pass |
