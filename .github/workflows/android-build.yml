@@ -403,19 +403,35 @@ jobs:
             test -f "$SUMS_PATH" && test -f "$DBG_PATH" && test -f "$TEST_PATH"
             exp_dbg="$(awk '$2=="app-debug.apk"{print $1}' "$SUMS_PATH")"
             act_dbg="$(sha256sum "$DBG_PATH" | awk '{print $1}')"
-            test -n "$exp_dbg" && test "$exp_dbg" = "$act_dbg"
+            if [ -z "$exp_dbg" ] || [ "$exp_dbg" != "$act_dbg" ]; then
+              echo "app-debug.apk hash mismatch: expected=$exp_dbg actual=$act_dbg"; exit 1
+            fi
             echo "app-debug.apk: OK ($act_dbg)"
             exp_test="$(awk '$2=="app-debug-androidTest.apk"{print $1}' "$SUMS_PATH")"
             act_test="$(sha256sum "$TEST_PATH" | awk '{print $1}')"
-            test -n "$exp_test" && test "$exp_test" = "$act_test"
+            if [ -z "$exp_test" ] || [ "$exp_test" != "$act_test" ]; then
+              echo "app-debug-androidTest.apk hash mismatch: expected=$exp_test actual=$act_test"; exit 1
+            fi
             echo "app-debug-androidTest.apk: OK ($act_test)"
             APK_SIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner 2>/dev/null | sort -V | tail -n 1 || true)"
             if [ -n "$APK_SIGNER" ]; then
-              DBG_CERT="$("$APK_SIGNER" verify --print-certs "$DBG_PATH" | awk -F': ' '/Signer #1 certificate SHA-256 digest:/{print $2; exit}')"
-              TEST_CERT="$("$APK_SIGNER" verify --print-certs "$TEST_PATH" | awk -F': ' '/Signer #1 certificate SHA-256 digest:/{print $2; exit}')"
-              echo "app-debug cert: $DBG_CERT"
-              echo "androidTest cert: $TEST_CERT"
-              test -n "$DBG_CERT" && test "$DBG_CERT" = "$TEST_CERT"
+              echo "Using apksigner: $APK_SIGNER"
+              if ! "$APK_SIGNER" verify --print-certs "$DBG_PATH" > out/preflight-apksigner-debug.txt 2>&1; then
+                cat out/preflight-apksigner-debug.txt; exit 1
+              fi
+              if ! "$APK_SIGNER" verify --print-certs "$TEST_PATH" > out/preflight-apksigner-test.txt 2>&1; then
+                cat out/preflight-apksigner-test.txt; exit 1
+              fi
+              DBG_CERT="$(awk -F': ' '/Signer #1 certificate SHA-256 digest:/{print $2; exit}' out/preflight-apksigner-debug.txt)"
+              TEST_CERT="$(awk -F': ' '/Signer #1 certificate SHA-256 digest:/{print $2; exit}' out/preflight-apksigner-test.txt)"
+              echo "app-debug cert: ${DBG_CERT:-<unparsed>}"
+              echo "androidTest cert: ${TEST_CERT:-<unparsed>}"
+              if [ -z "$DBG_CERT" ] || [ -z "$TEST_CERT" ] || [ "$DBG_CERT" != "$TEST_CERT" ]; then
+                echo "Signer equality FAILED (target/test certs must match and be non-empty)"
+                cat out/preflight-apksigner-debug.txt out/preflight-apksigner-test.txt
+                exit 1
+              fi
+              echo "Signer equality OK: $DBG_CERT"
             else
               echo "apksigner not preinstalled; signer equality already gated in policy-and-build apk_inspect"
             fi
@@ -436,68 +452,8 @@ jobs:
           arch: x86_64
           profile: pixel_6
           disable-animations: true
-          script: |
-            set -uo pipefail
-            cd "${GITHUB_WORKSPACE:-$PWD}"
-            mkdir -p out
-            # Persist every stage to workspace out/ BEFORE any failure can abort the action so the
-            # Check Run remains diagnosable through api.github.com without raw Actions log access.
-            set +e
-            (
-              set -e
-              echo "== stage: resolve identity & verify APK hashes =="
-              BASE_ID="$(grep -E '^APP_ID=' gradle.properties | cut -d= -f2- | tr -d '[:space:]')"
-              BASE_ID="${APP_ID:-$BASE_ID}"
-              NS="$(grep -E '^APP_NAMESPACE=' gradle.properties | cut -d= -f2- | tr -d '[:space:]')"
-              NS="${APP_NAMESPACE:-$NS}"
-              SUFFIX="$(grep -E '^DEBUG_APP_ID_SUFFIX=' gradle.properties | cut -d= -f2- | tr -d '\r')"
-              if [ -n "${DEBUG_APP_ID_SUFFIX+x}" ]; then SUFFIX="$DEBUG_APP_ID_SUFFIX"; fi
-              PKG="${BASE_ID}${SUFFIX}"
-              SUMS_PATH="$(find artifacts/debug -type f -name SHA256SUMS.debug -print -quit)"
-              DBG_PATH="$(find artifacts/debug -type f -name app-debug.apk -print -quit)"
-              TEST_PATH="$(find artifacts/debug -type f -name app-debug-androidTest.apk -print -quit)"
-              test -f "$SUMS_PATH" && test -f "$DBG_PATH" && test -f "$TEST_PATH"
-              actual="$(awk '$2=="app-debug.apk"{print $1}' "$SUMS_PATH")"
-              test -n "$actual" && test "$actual" = "$(sha256sum "$DBG_PATH" | awk '{print $1}')"
-              test_apk_sum="$(awk '$2=="app-debug-androidTest.apk"{print $1}' "$SUMS_PATH")"
-              test -n "$test_apk_sum" && test "$test_apk_sum" = "$(sha256sum "$TEST_PATH" | awk '{print $1}')"
-              echo "Verified downloaded APK sha256=$actual (androidTest=$test_apk_sum) for package $PKG" | tee out/apk-sha256.txt
-
-              echo "== stage: device & WebView inventory =="
-              adb devices -l
-              adb shell getprop sys.boot_completed
-              adb shell getprop ro.build.version.sdk
-              adb shell dumpsys webviewupdate 2>&1 | head -n 40 || true
-
-              echo "== stage: install same-key target + instrumentation APKs =="
-              adb install -r "$DBG_PATH"
-              adb install -r "$TEST_PATH"
-
-              echo "== stage: am instrument ${PKG}.test =="
-              set +e
-              adb shell am instrument -w -r "${PKG}.test/androidx.test.runner.AndroidJUnitRunner" > out/instrumentation.txt 2>&1
-              rc=$?
-              set -e
-              cat out/instrumentation.txt
-              echo "am instrument exit=$rc"
-              if [ "$rc" -ne 0 ] || ! grep -q '^OK (' out/instrumentation.txt; then
-                echo "== AndroidRuntime error tail (Java crashes only; no URL/page capture) =="
-                adb logcat -d -t 120 -s AndroidRuntime:E 2>&1 | tail -n 80 > out/logcat-androidruntime.txt || true
-                cat out/logcat-androidruntime.txt || true
-                exit 1
-              fi
-
-              echo "== stage: launch MainActivity & capture logged-out screenshot =="
-              adb shell am start -W -n "${PKG}/${NS}.MainActivity" > out/activity-launch.txt 2>&1
-              cat out/activity-launch.txt
-              sleep 6
-              adb exec-out screencap -p > out/emulator-screen.png
-              test -s out/emulator-screen.png
-              echo "EMULATOR_SCRIPT_OK"
-            ) > out/emulator-script.log 2>&1
-            rc=$?
-            cat out/emulator-script.log
-            exit "$rc"
+          # android-emulator-runner splits EVERY line into a separate `sh -c` (dash): keep ONE line.
+          script: bash tools/ci/run-emulator-smoke.sh
 
       - name: Assemble emulator diagnostics summary
         if: ${{ always() }}
