@@ -130,7 +130,7 @@ md.push(`- Signing: ${signingMode}`, '');
 
 md.push('## Gate summary', '', '| Gate | Outcome | Detail |', '|---|---|---|');
 md.push(`| Node policy / sanitizer / map drift / leak verifier | \`${nodeOutcome}\` | sanitize.test.mjs + corpus.test.mjs + build-dependency-map.mjs --check + verify-artifact.mjs |`);
-md.push(`| Gradle lintDebug + testDebugUnitTest + assembleDebug + assembleRelease | \`${gradleOutcome}\` | lint abortOnError=true, checkReleaseBuilds=true |`);
+md.push(`| Gradle lintDebug + testDebugUnitTest + assembleDebug + assembleDebugAndroidTest + assembleRelease | \`${gradleOutcome}\` | lint abortOnError=true, checkReleaseBuilds=true; target + androidTest share one debug key |`);
 md.push(`| JVM unit tests | ${junitOk ? '✅ PASS' : '❌ FAIL'} | ${tests} tests across ${suites} suites · failures=${failures}, errors=${errors}, skipped=${skipped} |`);
 md.push(`| Android Lint (debug) | ${lintErrors === 0 ? '✅ 0 errors' : `❌ ${lintErrors} errors`} | ${lintWarnings} warnings |`);
 md.push(`| APK badging & apksigner verify | \`${apkOutcome}\` | debug \`.debug\` applicationIdSuffix + signature check |`);

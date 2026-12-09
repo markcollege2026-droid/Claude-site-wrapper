@@ -38,23 +38,24 @@ whole-DOM layout scripts, or promo auto-clicking.
 | [`docs/manual-qa.md`](docs/manual-qa.md) | On-device / logged-in QA matrix and safe host-promotion workflow |
 | `tools/site-map/` | Playwright CI mapper, sanitizer + 11 tests, distiller, independent leak verifier |
 | `tools/url-rules/` | `corpus.test.mjs` (Node cross-check of the 91-case TSV) and `build-dependency-map.mjs` (`--check` drift gate) |
-| `tools/ci/` | `publish-check-run.mjs`, `publish-android-summary.mjs`, `read-checks.sh` (API-readable diagnostics) |
+| `tools/ci/` | `publish-check-run.mjs`, `publish-android-summary.mjs` (+ tests), `verify-apk-metadata.py` (+ stdlib unittest), `read-checks.sh` (API-readable diagnostics) |
 
 ## Build & test locally
 
 Requirements: JDK 17 (Temurin recommended), Android SDK Platform 36 + Build-Tools 36.0.0
-(`ANDROID_HOME`), and Node ≥ 20 for zero-dependency policy/evidence checks.
+(`ANDROID_HOME`), Node ≥ 20, and Python 3 (stdlib only) for zero-dependency policy/evidence checks.
 
 ```bash
-# Zero-install deterministic policy / evidence checks
+# Zero-install deterministic policy / evidence / APK-gate checks
 node --test tools/site-map/sanitize.test.mjs
 node --test tools/url-rules/corpus.test.mjs
 node --test tools/ci/android-summary.test.mjs
+PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tools/ci -p 'test_*.py'
 node tools/url-rules/build-dependency-map.mjs --check
 (cd tools/site-map && node verify-artifact.mjs ../../docs/evidence)
 
-# Android Lint, JVM unit tests, debug APK (and unsigned release unless signing env is provided)
-./gradlew :app:lintDebug :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease
+# Android Lint, JVM unit tests, debug + same-key androidTest APKs (and unsigned release unless signing env is provided)
+./gradlew :app:lintDebug :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest :app:assembleRelease
 
 # Optional on-device / emulator instrumentation smoke (real WebView + loopback proxy refusals)
 ./gradlew :app:connectedDebugAndroidTest
@@ -97,17 +98,29 @@ explicitly records "secrets absent" and **never uploads it as a signed release**
   `permissions: contents: read`, job-scoped `checks: write`, every action pinned to a verified
   full commit SHA. Runs official `gradle/actions/wrapper-validation` + recorded wrapper JAR SHA-256
   check + pinned `distributionSha256Sum`, Node policy/sanitizer/map-drift/leak gates, then
-  `lintDebug testDebugUnitTest assembleDebug assembleRelease`, `aapt2 dump badging` / `dump permissions`
-  (expects `APP_ID` + `.debug`, minSdk 26, targetSdk 36, `INTERNET` only) and `apksigner verify`.
+  `lintDebug testDebugUnitTest assembleDebug assembleRelease`, `apksigner verify`, and
+  `tools/ci/verify-apk-metadata.py` over `aapt2 dump badging` + `dump xmltree` (expects `APP_ID` +
+  `.debug`, minSdk 26 and targetSdk 36 in both badging and binary `<uses-sdk>`, exactly one
+  `android.permission.INTERNET`, and—merged by AndroidX Core—only the app-scoped
+  `${applicationId}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` at `signature` base level). Only the
+  intentional SDK-36 pins `OldTargetApi` / `GradleDependency` are disabled in Lint (see
+  `app/build.gradle.kts` and `docs/blockers.md`). Reference green run:
+  [`48200194664`](https://github.com/markcollege2026-droid/Claude-site-wrapper/actions/runs/48200194664)
+  (`af89ac4`, Check Run `147951320753`: 97/97 JVM tests across 17 suites, Lint 0 errors / 0 warnings);
+  full numbers are in [`docs/flaw-verification.md`](docs/flaw-verification.md#recorded-ci-verification).
+  CI debug APKs use each runner's ephemeral debug keystore—compare cert digests against that run's
+  `apk-inspection.txt`, not across runs.
   Publishes Check Run **`android-build-diagnostics`** and uploads:
-  - `claude-wrapper-debug-apk` — `app-debug.apk`, `apk-inspection.txt`, `SHA256SUMS.debug`;
+  - `claude-wrapper-debug-apk` — `app-debug.apk`, same-key `app-debug-androidTest.apk`,
+    `apk-inspection.txt`, `SHA256SUMS.debug` (both hashes; signer equality asserted in `apk_inspect`);
   - `claude-wrapper-verification` — Lint HTML/XML/TXT, JUnit XML/HTML, allowlist JSON/Markdown/Kotlin +
     TSV + `SHA256SUMS`, Node logs, APK inspection;
   - `claude-wrapper-signed-release-apk` — **only** when all signing secrets are present.
   Opt-in KVM emulator smoke (`workflow_dispatch` input `run_emulator: true`, or repository variable
-  `ENABLE_EMULATOR_SMOKE=true`) verifies the downloaded APK hash, installs both APKs on API 34, runs
-  `WrapperSmokeTest` without masking failures, captures a logged-out screenshot, and publishes
-  `android-emulator-smoke`.
+  `ENABLE_EMULATOR_SMOKE=true`) verifies both downloaded APK hashes and signer match, installs both
+  APKs on API 34, runs `WrapperSmokeTest` without masking failures, captures a logged-out screenshot,
+  and publishes `android-emulator-smoke` with preflight, per-stage script, instrumentation, and
+  `AndroidRuntime`-only crash excerpts so failures are readable via `api.github.com`.
 - **[`.github/workflows/claude-site-map.yml`](.github/workflows/claude-site-map.yml)** — logged-out,
   credential-free Playwright mapping + toolchain probe (no CI self-commits). Publishes `claude-map-flows`,
   `claude-map-hosts`, `claude-evidence-core`, `claude-evidence-hosts`, `claude-evidence-bundles`, and

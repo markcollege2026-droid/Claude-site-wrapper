@@ -28,9 +28,14 @@ vs release `app.claudewrapper.locked`).
 - [ ] Install release APK; install debug APK alongside it. Both appear separately (`app.claudewrapper.locked`
       vs `app.claudewrapper.locked.debug`); debug never overwrites release.
 - [ ] `apksigner verify --verbose --print-certs app-release.apk` shows your release certificate, not
-      `CN=Android Debug`. Debug APK is signed only with the local/CI debug key.
-- [ ] `aapt2 dump permissions` lists only `android.permission.INTERNET`; Settings → Permissions shows no
-      camera, mic, location, storage, notifications, or install-unknown-apps grants.
+      `CN=Android Debug`. Debug APK is signed only with the local/CI debug key (each CI runner generates
+      its own ephemeral debug key—compare against that run's `apk-inspection.txt`, not an older run;
+      e.g. run `48200194664` debug APK SHA-256 `6cc193dd494394988e9815d399a92ddb99c0e4e4f9b18a7f218bd023d2dda85e`).
+- [ ] `aapt2 dump permissions` lists `android.permission.INTERNET` plus at most the AndroidX-merged,
+      app-scoped `${applicationId}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` whose `<permission>` entry
+      has `protectionLevel=0x2` (`signature`; checked in CI by `tools/ci/verify-apk-metadata.py`)—never
+      `normal`/`dangerous`. Settings → Permissions shows no camera, mic, location, storage,
+      notifications, or install-unknown-apps grants.
 - [ ] App icon/label is the wrapper's own ("Claude (Locked)"); backup/restore to a second device does
       not carry WebView cookies, app-lock state, or completed downloads (`allowBackup=false`).
 
