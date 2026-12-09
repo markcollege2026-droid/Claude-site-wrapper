@@ -1,0 +1,1245 @@
+{
+  "generated_at": "2026-12-08T20:49:19Z",
+  "tool": "scripts/map-dependencies.py (Playwright/Chromium, desktop Chrome 131 UA)",
+  "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+  "authenticated": false,
+  "flows": [
+    {
+      "name": "landing",
+      "url": "https://claude.ai/",
+      "final_url": "https://claude.ai/",
+      "status": 403,
+      "title": "Just a moment...",
+      "requests": 3,
+      "errors": [],
+      "popups": [],
+      "navigation_chain": [],
+      "signals": {
+        "title": "Just a moment...",
+        "challenge_markers": [],
+        "body_chars": 257,
+        "has_password_field": "<redacted>",
+        "has_email_field": "<redacted>"
+      },
+      "actions": [
+        {
+          "t": "Cloudflare",
+          "h": "https://www.cloudflare.com?utm_source=challenge&utm_campaign=m"
+        },
+        {
+          "t": "Privacy",
+          "h": "https://www.cloudflare.com/privacypolicy/"
+        }
+      ],
+      "frames": [
+        "https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/b/turnstile/f/av0/rch/zsx1c/0x4AAAAAAADnPIDROrmt1Wwj/light/fbE/new/normal",
+        "https://claude.ai/"
+      ]
+    },
+    {
+      "name": "login",
+      "url": "https://claude.ai/login",
+      "final_url": "https://claude.ai/login",
+      "status": 403,
+      "title": "Just a moment...",
+      "requests": 3,
+      "errors": [],
+      "popups": [],
+      "navigation_chain": [],
+      "signals": {
+        "title": "Just a moment...",
+        "challenge_markers": [],
+        "body_chars": 257,
+        "has_password_field": "<redacted>",
+        "has_email_field": "<redacted>"
+      },
+      "actions": [
+        {
+          "t": "Cloudflare",
+          "h": "https://www.cloudflare.com?utm_source=challenge&utm_campaign=m"
+        },
+        {
+          "t": "Privacy",
+          "h": "https://www.cloudflare.com/privacypolicy/"
+        }
+      ],
+      "frames": [
+        "https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/b/turnstile/f/av0/rch/rlg72/0x4AAAAAAADnPIDROrmt1Wwj/light/fbE/new/normal",
+        "https://claude.ai/login"
+      ]
+    },
+    {
+      "name": "login_email_start",
+      "url": "https://claude.ai/login?returnTo=%2Fnew",
+      "final_url": "https://claude.ai/login",
+      "status": 403,
+      "title": "Just a moment...",
+      "requests": 3,
+      "errors": [],
+      "popups": [],
+      "navigation_chain": [],
+      "signals": {
+        "title": "Just a moment...",
+        "challenge_markers": [],
+        "body_chars": 257,
+        "has_password_field": "<redacted>",
+        "has_email_field": "<redacted>"
+      },
+      "actions": [
+        {
+          "t": "Cloudflare",
+          "h": "https://www.cloudflare.com?utm_source=challenge&utm_campaign=m"
+        },
+        {
+          "t": "Privacy",
+          "h": "https://www.cloudflare.com/privacypolicy/"
+        }
+      ],
+      "frames": [
+        "https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/b/turnstile/f/av0/rch/e2uwf/0x4AAAAAAADnPIDROrmt1Wwj/light/fbE/new/normal",
+        "https://claude.ai/login"
+      ]
+    },
+    {
+      "name": "signup",
+      "url": "https://claude.ai/signup",
+      "final_url": "https://claude.ai/signup",
+      "status": 403,
+      "title": "Just a moment...",
+      "requests": 3,
+      "errors": [],
+      "popups": [],
+      "navigation_chain": [],
+      "signals": {
+        "title": "Just a moment...",
+        "challenge_markers": [],
+        "body_chars": 257,
+        "has_password_field": "<redacted>",
+        "has_email_field": "<redacted>"
+      },
+      "actions": [
+        {
+          "t": "Cloudflare",
+          "h": "https://www.cloudflare.com?utm_source=challenge&utm_campaign=m"
+        },
+        {
+          "t": "Privacy",
+          "h": "https://www.cloudflare.com/privacypolicy/"
+        }
+      ],
+      "frames": [
+        "https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/b/turnstile/f/av0/rch/1g5g9/0x4AAAAAAADnPIDROrmt1Wwj/light/fbE/new/normal",
+        "https://claude.ai/signup"
+      ]
+    },
+    {
+      "name": "not_found",
+      "url": "https://claude.ai/this-page-does-not-exist-404",
+      "final_url": "https://claude.ai/this-page-does-not-exist-404",
+      "status": 403,
+      "title": "Just a moment...",
+      "requests": 3,
+      "errors": [],
+      "popups": [],
+      "navigation_chain": [],
+      "signals": {
+        "title": "Just a moment...",
+        "challenge_markers": [],
+        "body_chars": 257,
+        "has_password_field": "<redacted>",
+        "has_email_field": "<redacted>"
+      },
+      "actions": [
+        {
+          "t": "Cloudflare",
+          "h": "https://www.cloudflare.com?utm_source=challenge&utm_campaign=m"
+        },
+        {
+          "t": "Privacy",
+          "h": "https://www.cloudflare.com/privacypolicy/"
+        }
+      ],
+      "frames": [
+        "https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/b/turnstile/f/av0/rch/5k8ko/0x4AAAAAAADnPIDROrmt1Wwj/light/fbE/new/normal",
+        "https://claude.ai/this-page-does-not-exist-404"
+      ]
+    },
+    {
+      "name": "api_root",
+      "url": "https://api.claude.ai/",
+      "final_url": null,
+      "status": null,
+      "title": null,
+      "requests": 0,
+      "errors": [
+        "Page.goto: net::ERR_NAME_NOT_RESOLVED at https://api.claude.ai/\nCall log:\n  - navigating to \"https://api.claude.ai/\", waiting until \"domcontentloaded\"\n"
+      ],
+      "popups": [],
+      "navigation_chain": [],
+      "signals": {
+        "title": null,
+        "challenge_markers": [],
+        "body_chars": 0,
+        "has_password_field": "<redacted>",
+        "has_email_field": "<redacted>"
+      },
+      "actions": [],
+      "frames": [
+        "chrome-error://chromewebdata/"
+      ]
+    },
+    {
+      "name": "docs",
+      "url": "https://docs.claude.com/en/docs/intro",
+      "final_url": "https://platform.claude.com/docs/en/home",
+      "status": 200,
+      "title": "Start building with Claude - Claude Platform Docs",
+      "requests": 8,
+      "errors": [],
+      "popups": [],
+      "navigation_chain": [],
+      "signals": {
+        "title": "Start building with Claude - Claude Platform Docs",
+        "challenge_markers": [],
+        "body_chars": 6718,
+        "has_password_field": "<redacted>",
+        "has_email_field": "<redacted>"
+      },
+      "actions": [
+        {
+          "t": "Claude Platform Docs",
+          "h": "/docs/en/home"
+        },
+        {
+          "t": "Messages",
+          "h": "/docs/en/get-started"
+        },
+        {
+          "t": "Managed Agents",
+          "h": "/docs/en/managed-agents/overview"
+        },
+        {
+          "t": "Admin",
+          "h": "/docs/en/manage-claude/administering-claude"
+        },
+        {
+          "t": "Resources\n\ue027",
+          "h": ""
+        },
+        {
+          "t": "Best practices",
+          "h": "/docs/en/about-claude/use-case-guides/overview"
+        },
+        {
+          "t": "Models & pricing",
+          "h": "/docs/en/models/overview"
+        },
+        {
+          "t": "SDKs, CLI, and libraries",
+          "h": "/docs/en/cli-sdks-libraries/overview"
+        },
+        {
+          "t": "Claude API skill",
+          "h": "/docs/en/agents-and-tools/agent-skills/claude-api-skill"
+        },
+        {
+          "t": "Release notes",
+          "h": "/docs/en/release-notes/overview"
+        },
+        {
+          "t": "\ue04a\nAPI reference",
+          "h": "/docs/en/api/overview"
+        },
+        {
+          "t": "\ue053",
+          "h": ""
+        },
+        {
+          "t": "English\n\ue027",
+          "h": ""
+        },
+        {
+          "t": "\ue04f\nConsole",
+          "h": "/"
+        },
+        {
+          "t": "Log in",
+          "h": "/login?returnTo=%2Fdocs%2Fen%2Fhome"
+        },
+        {
+          "t": "\ue0d3",
+          "h": ""
+        },
+        {
+          "t": "\ue0aa",
+          "h": ""
+        },
+        {
+          "t": "\ue0d3\nSearch\nCtrl\nK",
+          "h": ""
+        },
+        {
+          "t": "\ue0c1\nQuickstart",
+          "h": "/docs/en/get-started"
+        },
+        {
+          "t": "\ue091\nGet API key",
+          "h": "/keys/api-keys"
+        },
+        {
+          "t": "\uf0d1\nStart fresh\n\ue027",
+          "h": ""
+        },
+        {
+          "t": "\ue093\nClaude Code Desktop\n\ue027",
+          "h": ""
+        },
+        {
+          "t": "\ue013",
+          "h": ""
+        },
+        {
+          "t": "Automate work",
+          "h": ""
+        },
+        {
+          "t": "\ue031\nBuild chat tools",
+          "h": ""
+        },
+        {
+          "t": "\ue04a\nExtract data",
+          "h": ""
+        },
+        {
+          "t": "\ue064\nGenerate content",
+          "h": ""
+        },
+        {
+          "t": "Claude Opus 5.5",
+          "h": "/docs/en/models/opus-5-5/overview"
+        },
+        {
+          "t": "Claude Fable 5.2",
+          "h": "/docs/en/models/fable-5-2/overview"
+        },
+        {
+          "t": "Fable 5.2",
+          "h": "/docs/en/models/fable-5-2/overview"
+        },
+        {
+          "t": "Opus 5.5",
+          "h": "/docs/en/models/opus-5-5/overview"
+        },
+        {
+          "t": "Sonnet 5.5",
+          "h": "/docs/en/models/sonnet-5-5/overview"
+        },
+        {
+          "t": "Haiku 5.5",
+          "h": "/docs/en/models/haiku-5-5/overview"
+        },
+        {
+          "t": "Compare models",
+          "h": "/docs/en/models/overview"
+        },
+        {
+          "t": "Messages API",
+          "h": "/docs/en/build-with-claude/working-with-messages"
+        },
+        {
+          "t": "Claude Managed Agents",
+          "h": "/docs/en/managed-agents/overview"
+        },
+        {
+          "t": "Messages API quickstart\n\ue010",
+          "h": "/docs/en/get-started"
+        },
+        {
+          "t": "hosted by Anthropic",
+          "h": "/docs/en/managed-agents/environments"
+        },
+        {
+          "t": "self-hosted sandbox",
+          "h": "/docs/en/managed-agents/self-hosted-sandboxes"
+        },
+        {
+          "t": "Managed Agents quickstart\n\ue010",
+          "h": "/docs/en/managed-agents/quickstart"
+        },
+        {
+          "t": "client SDKs",
+          "h": "/docs/en/cli-sdks-libraries/overview"
+        },
+        {
+          "t": "Python SDK docs",
+          "h": "/docs/en/cli-sdks-libraries/sdks/python"
+        },
+        {
+          "t": "PyPI",
+          "h": "https://pypi.org/project/anthropic/"
+        },
+        {
+          "t": "Language\nPython\n\ue027",
+          "h": ""
+        },
+        {
+          "t": "\ue056",
+          "h": ""
+        },
+        {
+          "t": "\ue056",
+          "h": ""
+        },
+        {
+          "t": "features overview",
+          "h": "/docs/en/build-with-claude/overview"
+        },
+        {
+          "t": "Custom tools",
+          "h": "/docs/en/agents-and-tools/tool-use/define-tools"
+        },
+        {
+          "t": "Structured outputs",
+          "h": "/docs/en/build-with-claude/structured-outputs"
+        },
+        {
+          "t": "Effort",
+          "h": "/docs/en/build-with-claude/effort"
+        }
+      ],
+      "frames": [
+        "https://platform.claude.com/docs/en/home"
+      ]
+    },
+    {
+      "name": "support",
+      "url": "https://support.claude.com/",
+      "final_url": "https://support.claude.com/en/",
+      "status": 200,
+      "title": "Home | Claude Help Center",
+      "requests": 16,
+      "errors": [],
+      "popups": [],
+      "navigation_chain": [],
+      "signals": {
+        "title": "Home | Claude Help Center",
+        "challenge_markers": [],
+        "body_chars": 2116,
+        "has_password_field": "<redacted>",
+        "has_email_field": "<redacted>"
+      },
+      "actions": [
+        {
+          "t": "Skip to main content",
+          "h": "#docs-main"
+        },
+        {
+          "t": "Claude Help Center home",
+          "h": "/en/"
+        },
+        {
+          "t": "API docs",
+          "h": "https://docs.claude.com/en/docs/intro"
+        },
+        {
+          "t": "Release notes",
+          "h": "https://support.claude.com/en/articles/12138966-release-notes"
+        },
+        {
+          "t": "How to get support",
+          "h": "https://support.claude.com/en/articles/9015913-how-to-get-support"
+        },
+        {
+          "t": "Search",
+          "h": ""
+        },
+        {
+          "t": "Open docs navigation",
+          "h": ""
+        },
+        {
+          "t": "Search\nCtrl K",
+          "h": ""
+        },
+        {
+          "t": "Claude",
+          "h": "https://support.claude.com/en/collections/4078531-claude"
+        },
+        {
+          "t": "Expand Claude",
+          "h": ""
+        },
+        {
+          "t": "Pro, Max, and Ultra plans",
+          "h": "https://support.claude.com/en/collections/5953830-pro-max-and-ultra-plans"
+        },
+        {
+          "t": "Expand Pro, Max, and Ultra plans",
+          "h": ""
+        },
+        {
+          "t": "Team and Enterprise plans",
+          "h": "https://support.claude.com/en/collections/9387370-team-and-enterprise-plans"
+        },
+        {
+          "t": "Expand Team and Enterprise plans",
+          "h": ""
+        },
+        {
+          "t": "Identity management (SSO, JIT, SCIM)",
+          "h": "https://support.claude.com/en/collections/17270717-identity-management-sso-jit-scim"
+        },
+        {
+          "t": "Expand Identity management (SSO, JIT, SCIM)",
+          "h": ""
+        },
+        {
+          "t": "Claude Cowork",
+          "h": "https://support.claude.com/en/collections/19667525-claude-cowork"
+        },
+        {
+          "t": "Expand Claude Cowork",
+          "h": ""
+        },
+        {
+          "t": "Claude Code",
+          "h": "https://support.claude.com/en/collections/14445694-claude-code"
+        },
+        {
+          "t": "Expand Claude Code",
+          "h": ""
+        },
+        {
+          "t": "Claude Desktop",
+          "h": "https://support.claude.com/en/collections/16163169-claude-desktop"
+        },
+        {
+          "t": "Expand Claude Desktop",
+          "h": ""
+        },
+        {
+          "t": "Claude Mobile apps",
+          "h": "https://support.claude.com/en/collections/9387080-claude-mobile-apps"
+        },
+        {
+          "t": "Expand Claude Mobile apps",
+          "h": ""
+        },
+        {
+          "t": "Claude API and Console",
+          "h": "https://support.claude.com/en/collections/5370014-claude-api-and-console"
+        },
+        {
+          "t": "Expand Claude API and Console",
+          "h": ""
+        },
+        {
+          "t": "Connectors",
+          "h": "https://support.claude.com/en/collections/15399129-connectors"
+        },
+        {
+          "t": "Expand Connectors",
+          "h": ""
+        },
+        {
+          "t": "Claude in Chrome",
+          "h": "https://support.claude.com/en/collections/18031491-claude-in-chrome"
+        },
+        {
+          "t": "Expand Claude in Chrome",
+          "h": ""
+        },
+        {
+          "t": "Claude for Education",
+          "h": "https://support.claude.com/en/collections/12630177-claude-for-education"
+        },
+        {
+          "t": "Expand Claude for Education",
+          "h": ""
+        },
+        {
+          "t": "Privacy and legal",
+          "h": "https://support.claude.com/en/collections/4078534-privacy-and-legal"
+        },
+        {
+          "t": "Expand Privacy and legal",
+          "h": ""
+        },
+        {
+          "t": "Safeguards",
+          "h": "https://support.claude.com/en/collections/4078535-safeguards"
+        },
+        {
+          "t": "Expand Safeguards",
+          "h": ""
+        },
+        {
+          "t": "Amazon Bedrock",
+          "h": "https://support.claude.com/en/collections/4078537-amazon-bedrock"
+        },
+        {
+          "t": "Expand Amazon Bedrock",
+          "h": ""
+        },
+        {
+          "t": "Search for articles...\nCtrl K",
+          "h": ""
+        },
+        {
+          "t": "Get started with Claude",
+          "h": "https://support.claude.com/en/articles/8114491-get-started-with-claude"
+        },
+        {
+          "t": "Usage limit best practices",
+          "h": "https://support.claude.com/en/articles/9797557-usage-limit-best-practices"
+        },
+        {
+          "t": "Cancel your Pro, Max, or Ultra subscription",
+          "h": "https://support.claude.com/en/articles/8325617-cancel-your-pro-max-or-ultra-subscription"
+        },
+        {
+          "t": "Log in to your Claude account",
+          "h": "https://support.claude.com/en/articles/13189465-log-in-to-your-claude-account"
+        },
+        {
+          "t": "Paid plan billing FAQs",
+          "h": "https://support.claude.com/en/articles/8325618-paid-plan-billing-faqs"
+        },
+        {
+          "t": "Claude",
+          "h": "https://support.claude.com/en/collections/4078531-claude"
+        },
+        {
+          "t": "Pro, Max, and Ultra plans",
+          "h": "https://support.claude.com/en/collections/5953830-pro-max-and-ultra-plans"
+        },
+        {
+          "t": "Team and Enterprise plans",
+          "h": "https://support.claude.com/en/collections/9387370-team-and-enterprise-plans"
+        },
+        {
+          "t": "Identity management (SSO, JIT, SCIM)",
+          "h": "https://support.claude.com/en/collections/17270717-identity-management-sso-jit-scim"
+        },
+        {
+          "t": "Claude Cowork",
+          "h": "https://support.claude.com/en/collections/19667525-claude-cowork"
+        },
+        {
+          "t": "Claude Code",
+          "h": "https://support.claude.com/en/collections/14445694-claude-code"
+        }
+      ],
+      "frames": [
+        "about://blank",
+        "https://support.claude.com/en/"
+      ]
+    }
+  ],
+  "hosts": {
+    "claude.ai": {
+      "host": "claude.ai",
+      "roles": [
+        "request",
+        "response",
+        "navigation"
+      ],
+      "flow_evidence": [
+        "landing:request",
+        "landing:response",
+        "landing:navigation",
+        "login:request",
+        "login:response",
+        "login:navigation",
+        "login_email_start:request",
+        "login_email_start:response",
+        "login_email_start:navigation",
+        "signup:request",
+        "signup:response",
+        "signup:navigation",
+        "not_found:request",
+        "not_found:response",
+        "not_found:navigation",
+        "mobile_landing:request",
+        "mobile_landing:response",
+        "mobile_login:request",
+        "mobile_login:response",
+        "mobile_new_chat:request",
+        "mobile_new_chat:response"
+      ],
+      "sample_paths": [
+        "https://claude.ai/",
+        "https://claude.ai/cdn-cgi/challenge-platform/h/b/orchestrate/chl_page/v1",
+        "https://claude.ai/cdn-cgi/challenge-platform/h/b/fo/3548929590:1796758222:_ttwOhecH5lKh3G-kgu3MQhNgDWThkM2yCU3ck7QJxU/a66ea2d0fac9ec98/Cte8SrmU2AeBQ2M4vpyH_IZNRSeocYhAGlJF4cnzGPHFFQ7YmZ0BeQv6hfGAyD0ihvMQr2M7herQJvMZ4BnERV3PNG4-sCuc4NLRJk...",
+        "https://claude.ai/login",
+        "https://claude.ai/cdn-cgi/challenge-platform/h/b/fo/3548929590:1796758222:_ttwOhecH5lKh3G-kgu3MQhNgDWThkM2yCU3ck7QJxU/a66ea2f7ee1f1d77/Ck4NroSoPXY-I0OTsprjFefcoH6m6i_gGQYh0gqDJfM55JtW9lQq8Nv3wOo5a6vJ-tCKVluixp5TGuex9U0XcwFYUxdZtAxr73bxfC...",
+        "https://claude.ai/cdn-cgi/challenge-platform/h/b/fo/3548929590:1796758222:_ttwOhecH5lKh3G-kgu3MQhNgDWThkM2yCU3ck7QJxU/a66ea31eec7151c6/CogtTKd0TkcQ-SuoQVQndUWyHuKhRPA2MYVYnZO1T2updqOG_i0du4Rd2U0qIFE_xXvuPeYASSV1xXMZJcM0inmxtStf9PmLVJwftX...",
+        "https://claude.ai/signup",
+        "https://claude.ai/cdn-cgi/challenge-platform/h/b/fo/3548929590:1796758222:_ttwOhecH5lKh3G-kgu3MQhNgDWThkM2yCU3ck7QJxU/a66ea338debda60c/Ct7u5SSdVxxBu2hDITwuljyJ1aFNW5IsNT5WpizuwTs3dVFoaOPFdZ0-t7XmKEJy8NOcX5sysxJ-Bmlxo-LZEaz9AcVOXKWqUeHzgw...",
+        "https://claude.ai/this-page-does-not-exist-404",
+        "https://claude.ai/cdn-cgi/challenge-platform/h/b/fo/3548929590:1796758222:_ttwOhecH5lKh3G-kgu3MQhNgDWThkM2yCU3ck7QJxU/a66ea3596c135f21/CgPvcsATPyHNFMlSmWMHlFOcnXSYtTc_ggymw3FmHYijK_zcEOPSLyOLCxE3oa50hmz6PmYAwFUt-5-3ze4RPBMhGdRoMXk4UII9Zk...",
+        "https://claude.ai/cdn-cgi/challenge-platform/h/b/fo/3548929590:1796758222:_ttwOhecH5lKh3G-kgu3MQhNgDWThkM2yCU3ck7QJxU/a66ea3ab3afc57bf/CqT1av9T3ECRD6_GE44iJiWepc538md9jx4GOaK8XMZsg4XldIRIreW3w8xL2-0BJxSEL_M_V1BRokICIkXa3uXwVbb8-iIIeDAxis...",
+        "https://claude.ai/cdn-cgi/challenge-platform/h/b/fo/3548929590:1796758222:_ttwOhecH5lKh3G-kgu3MQhNgDWThkM2yCU3ck7QJxU/a66ea3d89f9092d9/CidWbFULvDc7BCLH0WbigyTQtyzjWJQMhpalgPA7CR3BLaSCl7qwY0J4IpXCMvFYohb5si3p11jkFdPLKRM_yBZBCtbtey7TEfMvX8..."
+      ],
+      "statuses": [
+        307,
+        403,
+        200
+      ],
+      "resource_types": [
+        "document",
+        "script",
+        "xhr"
+      ]
+    },
+    "challenges.cloudflare.com": {
+      "host": "challenges.cloudflare.com",
+      "roles": [
+        "request",
+        "response"
+      ],
+      "flow_evidence": [
+        "landing:request",
+        "landing:response",
+        "login:request",
+        "login:response",
+        "login_email_start:request",
+        "login_email_start:response",
+        "signup:request",
+        "signup:response",
+        "not_found:request",
+        "not_found:response",
+        "mobile_landing:request",
+        "mobile_landing:response",
+        "mobile_login:request",
+        "mobile_login:response",
+        "mobile_new_chat:request",
+        "mobile_new_chat:response"
+      ],
+      "sample_paths": [
+        "https://challenges.cloudflare.com/turnstile/v0/b/bf2c3846b6c1/api.js",
+        "https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/b/turnstile/f/av0/rch/zsx1c/0x4AAAAAAADnPIDROrmt1Wwj/light/fbE/new/normal",
+        "https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/b/fo/2783396311:1796758225:iD7j07xUqh2UHqmQdH0Rvi-WA5Tpu0o_9gw_0WAvMq8/a66ea2d3bdf94598/CqIR4SIMaxyh9mhFj3aXtuSOYFoOru_nYulCvIetVJ928lb8oSoJEZQTodRIGmzsFjSECyPWxa_jbdHw9zZD2N5LdKCOdKD6JO_rDc...",
+        "https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/b/pat/a66ea2d3bdf94598/1796762960172/58db3485398930248489fb6e480abf487deac1b7cfca6db1b3d078f8a837d6fd/Co7qqr1Y5QFyPRkgMIc4Sct_ysCFsGF8IQDV3ED2c5rRS5l1j0D6Z4TJd3FMEdIKSx_tU2r4KtT4ns2NerxIbmXo...",
+        "https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/b/ci/a66ea2d3bdf94598/1796762960177/CiYLVJ5KnyazWeQSxM5tF0E29WDmySgLlhid-Gq2BRnQi4N2WktA1PYKb-K8vS_FmHWooyehRcB0vTBAPQ4UMnL75vvUpIg9mvkoVQ8B8ro4QHDE63k30PYuo_s-7cyRmUsVzdHUuepCIYNLhwkgmnsc2P...",
+        "https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/b/turnstile/f/av0/rch/rlg72/0x4AAAAAAADnPIDROrmt1Wwj/light/fbE/new/normal",
+        "https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/b/fo/2783396311:1796758225:iD7j07xUqh2UHqmQdH0Rvi-WA5Tpu0o_9gw_0WAvMq8/a66ea2f9fbda8e5d/CoVdikoLngFEPGeifvXpjN10uDx8hPjkzXa8pCKGG49ZpR30l13l300n7SrZNN0s1k32DvE_38SR790-c_cJ1Ppuqm0PjHNnW-xRwr...",
+        "https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/b/pat/a66ea2f9fbda8e5d/1796762966266/5e6dbe689e7d4dbcc0cbb38825bba8c95f21d93e3bc8957547bbf3a215aab4d1/CqLWWxy4JUyoijsGOASsFwCXZpqY3am4RvmmprbqbKYgpJFI7CzwuajUkGnh6lauR0UgOiguqWbnPorIknIXJbw2...",
+        "https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/b/ci/a66ea2f9fbda8e5d/1796762966267/CslDC1BHiS1rig9-eIJyn9LUbO8jzV-X1c7MblHxXxwp9eHMStcesG_TIV84zDVyzhafUn0_jEeoYU-_SNIcCRRxTgxtdvaZhIylg0czzb9LowmBmrIegjSROzW2Syn89xH-uhT0jTSau4E8a9_0rNQI0t...",
+        "https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/b/turnstile/f/av0/rch/e2uwf/0x4AAAAAAADnPIDROrmt1Wwj/light/fbE/new/normal",
+        "https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/b/fo/2783396311:1796758225:iD7j07xUqh2UHqmQdH0Rvi-WA5Tpu0o_9gw_0WAvMq8/a66ea320fb8b9790/Cuq0hayikALCN6mtFEXuPH8o4ZCQg2SwDR3iEPxGiwrfJ3_15ymWK4xFnaQ0HzuBXBPvwXFZx5SEL4Evrl3TsSP7g5qy534WbVK-g-...",
+        "https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/b/pat/a66ea320fb8b9790/1796762972552/92b2f1aa9ec4f768fecfd4f78f87dc69c72b6120296ef5cbfae2d23c68d2c260/Cq2jqeS75oXfWpRlzn4m4eZJnITIc2PfLMIO7KyliOM87Qu1ZGyrUQAL34U59kEI6KLXHE3ZJyg7ZsnRedxdpbqy..."
+      ],
+      "statuses": [
+        200,
+        401
+      ],
+      "resource_types": [
+        "script",
+        "document",
+        "xhr",
+        "fetch",
+        "image"
+      ]
+    },
+    "brunhild.challenges.cloudflare.com": {
+      "host": "brunhild.challenges.cloudflare.com",
+      "roles": [
+        "request"
+      ],
+      "flow_evidence": [
+        "landing:request",
+        "login:request",
+        "login_email_start:request",
+        "signup:request",
+        "not_found:request",
+        "mobile_landing:request",
+        "mobile_login:request",
+        "mobile_new_chat:request"
+      ],
+      "sample_paths": [
+        "https://brunhild.challenges.cloudflare.com/cdn-cgi/challenge-platform/h/b/i/a66ea2d3bdf94598/CqIR4SIMaxyh9mhFj3aXtuSOYFoOru_nYulCvIetVJ928lb8oSoJEZQTodRIGmzsFjSECyPWxa_jbdHw9zZD2N5LdKCOdKD6JO_rDcmSkRNIoFURmh3sT-DfKKIe3ZGq6g",
+        "https://brunhild.challenges.cloudflare.com/cdn-cgi/challenge-platform/h/b/i/a66ea2f9fbda8e5d/CoVdikoLngFEPGeifvXpjN10uDx8hPjkzXa8pCKGG49ZpR30l13l300n7SrZNN0s1k32DvE_38SR790-c_cJ1Ppuqm0PjHNnW-xRwrRR9cs4z72npNySV5-V5j1Hfoh7xQ",
+        "https://brunhild.challenges.cloudflare.com/cdn-cgi/challenge-platform/h/b/i/a66ea320fb8b9790/Cuq0hayikALCN6mtFEXuPH8o4ZCQg2SwDR3iEPxGiwrfJ3_15ymWK4xFnaQ0HzuBXBPvwXFZx5SEL4Evrl3TsSP7g5qy534WbVK-g-PzHFSQHzctmcEKRjUbxFZN8iIULw",
+        "https://brunhild.challenges.cloudflare.com/cdn-cgi/challenge-platform/h/b/i/a66ea33accfda32d/CjcJZz1rOuuQrin1zgo88BSk42crxRuqzuZ5ZNXCCnl-u6_BSI9Vsl-cmvZH1LI9Jq48Z4Rn4pJbOjkGWM4qfYH5rZqYAfm6_yXUGqOTMTD_tGG3sbVUn_iMZFv-Aiavfw",
+        "https://brunhild.challenges.cloudflare.com/cdn-cgi/challenge-platform/h/b/i/a66ea35b3e5eb9a7/Cq8qrwt-aXDWs6t9f3H4FCucar_aUD5sVU3lm9nha9uYAopbfyuBT8I1WnMSzIx-sYvF5TkBXRWCOFIf27qjpB1SYrFqCZ_JigYQHs1_qcMG6w8ARM3I-lo46gXQKRak8Q",
+        "https://brunhild.challenges.cloudflare.com/cdn-cgi/challenge-platform/h/b/i/a66ea3ad38370e7c/Clc3APvZ9w7ET9QIWIanJrmn1QZYFuFWnm31EUWjY04SxPy1sWG_zuKTye-b35MdA4D7Lv58GzBIFG05iGNPrlXL2YJnaRKv8n826RTwoZzoTaP9kyt_w5mVLkY0ufY6Jw",
+        "https://brunhild.challenges.cloudflare.com/cdn-cgi/challenge-platform/h/b/i/a66ea3daa8b9fc83/CkM1_gYin5UcVsbSXIycqb_KwYU5keKYdxSOOjtzERS0VsOQSSITd3KjV2FczA2Fkt-U_sn4YNOleLjqrwX09j58nkR6U3FJf8lIBo4xPZzPTjvmKb0i0khJ8h39xgPmXg",
+        "https://brunhild.challenges.cloudflare.com/cdn-cgi/challenge-platform/h/b/i/a66ea407bab5ac0d/CiRMIFP_coJ8J7PUReYBPYYt1vYa498MiKOs0J7alwvkvyWcoCsAhdKxrRhN_kJ0Z3V7x1xSsswRqLdLST0KaAOyKeqiGz8n32S9ulQP_c72dGHPl4ytkpyM1UWli4PyCw"
+      ],
+      "statuses": [],
+      "resource_types": [
+        "fetch"
+      ]
+    },
+    "api.claude.ai": {
+      "host": "api.claude.ai",
+      "roles": [
+        "request"
+      ],
+      "flow_evidence": [
+        "api_root:request"
+      ],
+      "sample_paths": [
+        "https://api.claude.ai/"
+      ],
+      "statuses": [],
+      "resource_types": [
+        "document"
+      ]
+    },
+    "docs.claude.com": {
+      "host": "docs.claude.com",
+      "roles": [
+        "request",
+        "response"
+      ],
+      "flow_evidence": [
+        "docs:request",
+        "docs:response"
+      ],
+      "sample_paths": [
+        "https://docs.claude.com/en/docs/intro"
+      ],
+      "statuses": [
+        302
+      ],
+      "resource_types": [
+        "document"
+      ]
+    },
+    "platform.claude.com": {
+      "host": "platform.claude.com",
+      "roles": [
+        "request",
+        "response",
+        "navigation"
+      ],
+      "flow_evidence": [
+        "docs:request",
+        "docs:response",
+        "docs:navigation"
+      ],
+      "sample_paths": [
+        "https://platform.claude.com/docs/en/intro",
+        "https://platform.claude.com/docs/en/home",
+        "https://platform.claude.com/_next/static/immutable/media/AnthropicInterface_Variable.p.3omynx4b9eq2u.woff2",
+        "https://platform.claude.com/_next/static/immutable/media/AnthropicSerif_Roman_Variable-s.p.3yp_blj19ottg.woff2",
+        "https://platform.claude.com/_next/static/immutable/media/anthropicons-variable.15ue58b6g973e.woff2",
+        "https://platform.claude.com/_next/static/immutable/chunks/2dej6ztettvqx.css",
+        "https://platform.claude.com/_next/static/immutable/chunks/277-r1emghizc.css",
+        "https://platform.claude.com/_next/static/immutable/chunks/1rvkzy4-zjs1r.css",
+        "https://platform.claude.com/_next/static/immutable/chunks/1guqgxse8e-lb.css",
+        "https://platform.claude.com/_next/static/immutable/chunks/01tcl4wgj-8cu.css",
+        "https://platform.claude.com/_next/static/immutable/chunks/32-zii7a7gwr2.css",
+        "https://platform.claude.com/_next/static/immutable/chunks/098qminauy82e.js"
+      ],
+      "statuses": [
+        307,
+        200
+      ],
+      "resource_types": [
+        "document",
+        "font",
+        "stylesheet",
+        "script",
+        "image",
+        "fetch",
+        "other"
+      ]
+    },
+    "s-cdn.anthropic.com": {
+      "host": "s-cdn.anthropic.com",
+      "roles": [
+        "request",
+        "response"
+      ],
+      "flow_evidence": [
+        "docs:request",
+        "docs:response"
+      ],
+      "sample_paths": [
+        "https://s-cdn.anthropic.com/s.js",
+        "https://s-cdn.anthropic.com/images/664636.gif"
+      ],
+      "statuses": [
+        200
+      ],
+      "resource_types": [
+        "script",
+        "image"
+      ]
+    },
+    "browser-intake-us5-datadoghq.com": {
+      "host": "browser-intake-us5-datadoghq.com",
+      "roles": [
+        "request",
+        "response"
+      ],
+      "flow_evidence": [
+        "docs:request",
+        "docs:response"
+      ],
+      "sample_paths": [
+        "https://browser-intake-us5-datadoghq.com/api/v2/rum"
+      ],
+      "statuses": [
+        202
+      ],
+      "resource_types": [
+        "fetch"
+      ]
+    },
+    "support.claude.com": {
+      "host": "support.claude.com",
+      "roles": [
+        "request",
+        "response",
+        "navigation"
+      ],
+      "flow_evidence": [
+        "support:request",
+        "support:response",
+        "support:navigation"
+      ],
+      "sample_paths": [
+        "https://support.claude.com/",
+        "https://support.claude.com/en/",
+        "https://support.claude.com/assets/font/943401",
+        "https://support.claude.com/assets/font/943402",
+        "https://support.claude.com/assets/font/943403",
+        "https://support.claude.com/assets/font/943396",
+        "https://support.claude.com/assets/font/938266",
+        "https://support.claude.com/assets/font/943398",
+        "https://support.claude.com/assets/font/943399",
+        "https://support.claude.com/assets/font/943400"
+      ],
+      "statuses": [
+        302,
+        200
+      ],
+      "resource_types": [
+        "document",
+        "font"
+      ]
+    },
+    "static.intercomassets.com": {
+      "host": "static.intercomassets.com",
+      "roles": [
+        "request",
+        "response"
+      ],
+      "flow_evidence": [
+        "support:request",
+        "support:response"
+      ],
+      "sample_paths": [
+        "https://static.intercomassets.com/_next/static/css/2ecee1fadec6ae84.css",
+        "https://static.intercomassets.com/_next/static/css/aca6b59773c71079.css",
+        "https://static.intercomassets.com/_next/static/css/702b4f6c01b73e6b.css",
+        "https://static.intercomassets.com/_next/static/css/c3ba261aae91eb22.css",
+        "https://static.intercomassets.com/_next/static/css/b116545afd082284.css",
+        "https://static.intercomassets.com/_next/static/css/a36d49340c3b5f22.css",
+        "https://static.intercomassets.com/_next/static/chunks/b263e433-6b82905720ee1de5.js",
+        "https://static.intercomassets.com/_next/static/chunks/7858-99cee1b4400ab9c4.js",
+        "https://static.intercomassets.com/_next/static/chunks/4625-b6a10e2949bbf863.js",
+        "https://static.intercomassets.com/_next/static/chunks/9375-d086e9fc94b23e6f.js",
+        "https://static.intercomassets.com/_next/static/chunks/9059-053d20b04d63d006.js",
+        "https://static.intercomassets.com/_next/static/chunks/4125-7599a7f0e8036d6a.js"
+      ],
+      "statuses": [
+        200
+      ],
+      "resource_types": [
+        "stylesheet",
+        "script"
+      ]
+    },
+    "downloads.intercomcdn.com": {
+      "host": "downloads.intercomcdn.com",
+      "roles": [
+        "request",
+        "response"
+      ],
+      "flow_evidence": [
+        "support:request",
+        "support:response"
+      ],
+      "sample_paths": [
+        "https://downloads.intercomcdn.com/i/o/lupk8zyo/943325/c8d14176c0425c5008e74ab6f0ec/e857ae2291773374591d56c72f73f35e.png",
+        "https://downloads.intercomcdn.com/i/o/487548/17213f6a445c8e6e874b1f4b/fad85208982e639d11b9108df895a293.png",
+        "https://downloads.intercomcdn.com/i/hc/icons/v3/lupk8zyo/938300/973c6ca7d4e976daf15ed134dd98/141413.svg",
+        "https://downloads.intercomcdn.com/i/hc/icons/v3/lupk8zyo/938301/38ac2cf80abb9aeb3af2b9bef14b/141413.svg",
+        "https://downloads.intercomcdn.com/i/hc/icons/v3/lupk8zyo/938303/bd2bb85ba160e836164722a24249/141413.svg",
+        "https://downloads.intercomcdn.com/i/hc/icons/v3/lupk8zyo/938304/5ffb4feea1e2b255910fc58e99d4/141413.svg",
+        "https://downloads.intercomcdn.com/i/hc/icons/v3/lupk8zyo/938305/82c5bcb41f8e2bd785c0eb70f331/141413.svg",
+        "https://downloads.intercomcdn.com/i/hc/icons/v3/lupk8zyo/938306/369fee943d6bccaf717f37dc2f67/141413.svg",
+        "https://downloads.intercomcdn.com/i/hc/icons/v3/lupk8zyo/938307/fa132ef7a8309dae7de43cfb255a/141413.svg",
+        "https://downloads.intercomcdn.com/i/hc/icons/v3/lupk8zyo/938308/b28bba196793ef62db6f92187ce8/141413.svg",
+        "https://downloads.intercomcdn.com/i/hc/icons/v3/lupk8zyo/938309/4becad479ed9755dc0a561a64e19/141413.svg",
+        "https://downloads.intercomcdn.com/i/hc/icons/v3/lupk8zyo/938310/fc1b2b288ad56a87197b85e8d8bc/141413.svg"
+      ],
+      "statuses": [
+        200
+      ],
+      "resource_types": [
+        "image"
+      ]
+    },
+    "www.googletagmanager.com": {
+      "host": "www.googletagmanager.com",
+      "roles": [
+        "request",
+        "response"
+      ],
+      "flow_evidence": [
+        "support:request",
+        "support:response"
+      ],
+      "sample_paths": [
+        "https://www.googletagmanager.com/gtag/js"
+      ],
+      "statuses": [
+        200
+      ],
+      "resource_types": [
+        "script"
+      ]
+    },
+    "www.google-analytics.com": {
+      "host": "www.google-analytics.com",
+      "roles": [
+        "request",
+        "response"
+      ],
+      "flow_evidence": [
+        "support:request",
+        "support:response"
+      ],
+      "sample_paths": [
+        "https://www.google-analytics.com/g/collect"
+      ],
+      "statuses": [
+        204
+      ],
+      "resource_types": [
+        "fetch"
+      ]
+    },
+    "widget.intercom.io": {
+      "host": "widget.intercom.io",
+      "roles": [
+        "request",
+        "response"
+      ],
+      "flow_evidence": [
+        "support:request",
+        "support:response"
+      ],
+      "sample_paths": [
+        "https://widget.intercom.io/widget/lupk8zyo"
+      ],
+      "statuses": [
+        200
+      ],
+      "resource_types": [
+        "script"
+      ]
+    },
+    "js.intercomcdn.com": {
+      "host": "js.intercomcdn.com",
+      "roles": [
+        "request",
+        "response"
+      ],
+      "flow_evidence": [
+        "support:request",
+        "support:response"
+      ],
+      "sample_paths": [
+        "https://js.intercomcdn.com/frame-modern.7dcbea4c.js",
+        "https://js.intercomcdn.com/vendor-modern.c39461b2.js"
+      ],
+      "statuses": [
+        200
+      ],
+      "resource_types": [
+        "script"
+      ]
+    },
+    "api-iam.intercom.io": {
+      "host": "api-iam.intercom.io",
+      "roles": [
+        "request",
+        "response"
+      ],
+      "flow_evidence": [
+        "support:request",
+        "support:response"
+      ],
+      "sample_paths": [
+        "https://api-iam.intercom.io/messenger/web/launcher_settings",
+        "https://api-iam.intercom.io/messenger/web/ping",
+        "https://api-iam.intercom.io/messenger/web/metrics"
+      ],
+      "statuses": [
+        200
+      ],
+      "resource_types": [
+        "xhr",
+        "fetch"
+      ]
+    }
+  },
+  "csp": {
+    "https://claude.ai/": {
+      "content-security-policy": "default-src 'none'; script-src 'nonce-ajrW8vTs8rq7Nac6xVDdp0' 'unsafe-eval' https://challenges.cloudflare.com; script-src-attr 'none'; style-src 'unsafe-inline'; img-src 'self' https://challenges.cloudflare.com; connect-src 'self' https://challenges.cloudflare.com; frame-src 'self' https://challenges.cloudflare.com blob:; child-src 'self' https://challenges.cloudflare.com blob:; worker-src blob:; form-action http: https:; base-uri 'self'",
+      "strict-transport-security": "max-age=31536000; includeSubDomains",
+      "x-frame-options": "SAMEORIGIN",
+      "cross-origin-opener-policy": "same-origin",
+      "cross-origin-embedder-policy": "require-corp",
+      "permissions-policy": "accelerometer=(),camera=(),clipboard-read=(),clipboard-write=(),geolocation=(),gyroscope=(),hid=(),magnetometer=(),microphone=(),payment=(),publickey-credentials-get=(),screen-wake-lock=(),serial=(),sync-xhr=(),usb=(),xr-spatial-tracking=*"
+    },
+    "https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/b/turnstile/f/av0/rch/zsx1c/0x4AAAAAAADnPIDROrmt1Wwj/light/fbE/new/normal": {
+      "content-security-policy": "default-src 'none'; script-src 'nonce-6Uq0Ig8ftCdv6uMWIHdcWT' 'unsafe-eval'; script-src-attr 'none'; worker-src blob:; style-src 'unsafe-inline'; img-src 'self'; connect-src 'self' data: https://hagen.challenges.cloudflare.com https://brunhild.challenges.cloudflare.com https://*.alg13.dnstest.challenges.cloudflare.com https://*.mldsa44.dnstest.challenges.cloudflare.com https://dnstest.dev https://ca2.cloudflarecaptcha.com https://ca1.cloudflarecaptcha.com; frame-src 'self' blob:; child-src 'self' blob:; form-action 'none'; base-uri 'self'; trusted-types _a009e18dee421d5f2ad1aa8d default; require-trusted-types-for 'script'; sandbox allow-same-origin allow-scripts allow-popups allow-forms",
+      "cross-origin-opener-policy": "same-origin",
+      "cross-origin-embedder-policy": "require-corp",
+      "permissions-policy": "accelerometer=(),camera=(),clipboard-read=(),clipboard-write=(),geolocation=(),gyroscope=(),hid=(),magnetometer=(),microphone=(),payment=(),publickey-credentials-get=(),screen-wake-lock=(),serial=(),sync-xhr=(),usb=(),xr-spatial-tracking=*"
+    },
+    "https://claude.ai/login": {
+      "content-security-policy": "default-src 'none'; script-src 'nonce-QDWNl3Pyy72Qsc27Vjc7h6' 'unsafe-eval' https://challenges.cloudflare.com; script-src-attr 'none'; style-src 'unsafe-inline'; img-src 'self' https://challenges.cloudflare.com; connect-src 'self' https://challenges.cloudflare.com; frame-src 'self' https://challenges.cloudflare.com blob:; child-src 'self' https://challenges.cloudflare.com blob:; worker-src blob:; form-action http: https:; base-uri 'self'",
+      "strict-transport-security": "max-age=31536000; includeSubDomains",
+      "x-frame-options": "SAMEORIGIN",
+      "cross-origin-opener-policy": "same-origin",
+      "cross-origin-embedder-policy": "require-corp",
+      "permissions-policy": "accelerometer=(),camera=(),clipboard-read=(),clipboard-write=(),geolocation=(),gyroscope=(),hid=(),magnetometer=(),microphone=(),payment=(),publickey-credentials-get=(),screen-wake-lock=(),serial=(),sync-xhr=(),usb=(),xr-spatial-tracking=*"
+    },
+    "https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/b/turnstile/f/av0/rch/rlg72/0x4AAAAAAADnPIDROrmt1Wwj/light/fbE/new/normal": {
+      "content-security-policy": "default-src 'none'; script-src 'nonce-wfgcLJn4ugbBTYg3rv3EV6' 'unsafe-eval'; script-src-attr 'none'; worker-src blob:; style-src 'unsafe-inline'; img-src 'self'; connect-src 'self' data: https://hagen.challenges.cloudflare.com https://brunhild.challenges.cloudflare.com https://*.alg13.dnstest.challenges.cloudflare.com https://*.mldsa44.dnstest.challenges.cloudflare.com https://dnstest.dev https://ca2.cloudflarecaptcha.com https://ca1.cloudflarecaptcha.com; frame-src 'self' blob:; child-src 'self' blob:; form-action 'none'; base-uri 'self'; trusted-types _f8f05597506b658b0932ed60 default; require-trusted-types-for 'script'; sandbox allow-same-origin allow-scripts allow-popups allow-forms",
+      "cross-origin-opener-policy": "same-origin",
+      "cross-origin-embedder-policy": "require-corp",
+      "permissions-policy": "accelerometer=(),camera=(),clipboard-read=(),clipboard-write=(),geolocation=(),gyroscope=(),hid=(),magnetometer=(),microphone=(),payment=(),publickey-credentials-get=(),screen-wake-lock=(),serial=(),sync-xhr=(),usb=(),xr-spatial-tracking=*"
+    },
+    "https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/b/turnstile/f/av0/rch/e2uwf/0x4AAAAAAADnPIDROrmt1Wwj/light/fbE/new/normal": {
+      "content-security-policy": "default-src 'none'; script-src 'nonce-B4WudPUxlZgpGDsM2SCO6Z' 'unsafe-eval'; script-src-attr 'none'; worker-src blob:; style-src 'unsafe-inline'; img-src 'self'; connect-src 'self' data: https://hagen.challenges.cloudflare.com https://brunhild.challenges.cloudflare.com https://*.alg13.dnstest.challenges.cloudflare.com https://*.mldsa44.dnstest.challenges.cloudflare.com https://dnstest.dev https://ca2.cloudflarecaptcha.com https://ca1.cloudflarecaptcha.com; frame-src 'self' blob:; child-src 'self' blob:; form-action 'none'; base-uri 'self'; trusted-types _d5f3da2a1d04c16d0e0cc2d8 default; require-trusted-types-for 'script'; sandbox allow-same-origin allow-scripts allow-popups allow-forms",
+      "cross-origin-opener-policy": "same-origin",
+      "cross-origin-embedder-policy": "require-corp",
+      "permissions-policy": "accelerometer=(),camera=(),clipboard-read=(),clipboard-write=(),geolocation=(),gyroscope=(),hid=(),magnetometer=(),microphone=(),payment=(),publickey-credentials-get=(),screen-wake-lock=(),serial=(),sync-xhr=(),usb=(),xr-spatial-tracking=*"
+    },
+    "https://claude.ai/signup": {
+      "content-security-policy": "default-src 'none'; script-src 'nonce-f9krLBrpNF3klwLqmMSYo8' 'unsafe-eval' https://challenges.cloudflare.com; script-src-attr 'none'; style-src 'unsafe-inline'; img-src 'self' https://challenges.cloudflare.com; connect-src 'self' https://challenges.cloudflare.com; frame-src 'self' https://challenges.cloudflare.com blob:; child-src 'self' https://challenges.cloudflare.com blob:; worker-src blob:; form-action http: https:; base-uri 'self'",
+      "strict-transport-security": "max-age=31536000; includeSubDomains",
+      "x-frame-options": "SAMEORIGIN",
+      "cross-origin-opener-policy": "same-origin",
+      "cross-origin-embedder-policy": "require-corp",
+      "permissions-policy": "accelerometer=(),camera=(),clipboard-read=(),clipboard-write=(),geolocation=(),gyroscope=(),hid=(),magnetometer=(),microphone=(),payment=(),publickey-credentials-get=(),screen-wake-lock=(),serial=(),sync-xhr=(),usb=(),xr-spatial-tracking=*"
+    },
+    "https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/b/turnstile/f/av0/rch/1g5g9/0x4AAAAAAADnPIDROrmt1Wwj/light/fbE/new/normal": {
+      "content-security-policy": "default-src 'none'; script-src 'nonce-q7tbWVJJIg2AcyHHKibOg7' 'unsafe-eval'; script-src-attr 'none'; worker-src blob:; style-src 'unsafe-inline'; img-src 'self'; connect-src 'self' data: https://hagen.challenges.cloudflare.com https://brunhild.challenges.cloudflare.com https://*.alg13.dnstest.challenges.cloudflare.com https://*.mldsa44.dnstest.challenges.cloudflare.com https://dnstest.dev https://ca2.cloudflarecaptcha.com https://ca1.cloudflarecaptcha.com; frame-src 'self' blob:; child-src 'self' blob:; form-action 'none'; base-uri 'self'; trusted-types _25d36f2057e8c42d693d0299 default; require-trusted-types-for 'script'; sandbox allow-same-origin allow-scripts allow-popups allow-forms",
+      "cross-origin-opener-policy": "same-origin",
+      "cross-origin-embedder-policy": "require-corp",
+      "permissions-policy": "accelerometer=(),camera=(),clipboard-read=(),clipboard-write=(),geolocation=(),gyroscope=(),hid=(),magnetometer=(),microphone=(),payment=(),publickey-credentials-get=(),screen-wake-lock=(),serial=(),sync-xhr=(),usb=(),xr-spatial-tracking=*"
+    },
+    "https://claude.ai/this-page-does-not-exist-404": {
+      "content-security-policy": "default-src 'none'; script-src 'nonce-s1UfK8zJIVfqz5HLP3qnWW' 'unsafe-eval' https://challenges.cloudflare.com; script-src-attr 'none'; style-src 'unsafe-inline'; img-src 'self' https://challenges.cloudflare.com; connect-src 'self' https://challenges.cloudflare.com; frame-src 'self' https://challenges.cloudflare.com blob:; child-src 'self' https://challenges.cloudflare.com blob:; worker-src blob:; form-action http: https:; base-uri 'self'",
+      "strict-transport-security": "max-age=31536000; includeSubDomains",
+      "x-frame-options": "SAMEORIGIN",
+      "cross-origin-opener-policy": "same-origin",
+      "cross-origin-embedder-policy": "require-corp",
+      "permissions-policy": "accelerometer=(),camera=(),clipboard-read=(),clipboard-write=(),geolocation=(),gyroscope=(),hid=(),magnetometer=(),microphone=(),payment=(),publickey-credentials-get=(),screen-wake-lock=(),serial=(),sync-xhr=(),usb=(),xr-spatial-tracking=*"
+    },
+    "https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/b/turnstile/f/av0/rch/5k8ko/0x4AAAAAAADnPIDROrmt1Wwj/light/fbE/new/normal": {
+      "content-security-policy": "default-src 'none'; script-src 'nonce-Nzj8f5TcAi1RumOj1WCa6x' 'unsafe-eval'; script-src-attr 'none'; worker-src blob:; style-src 'unsafe-inline'; img-src 'self'; connect-src 'self' data: https://hagen.challenges.cloudflare.com https://brunhild.challenges.cloudflare.com https://*.alg13.dnstest.challenges.cloudflare.com https://*.mldsa44.dnstest.challenges.cloudflare.com https://dnstest.dev https://ca2.cloudflarecaptcha.com https://ca1.cloudflarecaptcha.com; frame-src 'self' blob:; child-src 'self' blob:; form-action 'none'; base-uri 'self'; trusted-types _6f31e56b70412756e0450873 default; require-trusted-types-for 'script'; sandbox allow-same-origin allow-scripts allow-popups allow-forms",
+      "cross-origin-opener-policy": "same-origin",
+      "cross-origin-embedder-policy": "require-corp",
+      "permissions-policy": "accelerometer=(),camera=(),clipboard-read=(),clipboard-write=(),geolocation=(),gyroscope=(),hid=(),magnetometer=(),microphone=(),payment=(),publickey-credentials-get=(),screen-wake-lock=(),serial=(),sync-xhr=(),usb=(),xr-spatial-tracking=*"
+    },
+    "https://docs.claude.com/en/docs/intro": {
+      "strict-transport-security": "max-age=31536000; includeSubDomains; preload"
+    },
+    "https://platform.claude.com/docs/en/intro": {
+      "strict-transport-security": "max-age=31536000; includeSubDomains; preload"
+    },
+    "https://platform.claude.com/docs/en/home": {
+      "content-security-policy": "script-src 'report-sample' 'strict-dynamic' https: 'nonce-nviFWcAc0SR11mqf0fadkw==' 'wasm-unsafe-eval'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'self'; block-all-mixed-content; img-src data: blob: *; frame-src 'self' b.stripecdn.com challenges.cloudflare.com js.stripe.com m.stripe.network hcaptcha.com *.hcaptcha.com pay.google.com r.stripe.com www.google.com accounts.google.com https://intercom-sheets.com https://www.intercom-reporting.com https://www.youtube.com https://player.vimeo.com https://fast.wistia.net; font-src 'self' assets.claude.ai assets-proxy.anthropic.com https://fonts.gstatic.com https://js.intercomcdn.com https://fonts.intercomcdn.com; form-action 'self' https://intercom.help https://api-iam.intercom.io https://api-iam.eu.intercom.io https://api-iam.au.intercom.io https://messenger-apps.intercom.io https://messenger-apps.eu.intercom.io https://messenger-apps.au.intercom.io https://support.claude.com https://portal.anthropic.com/web-api/partner-handoff; media-src 'self' https://assets.claude.ai https://assets-proxy.anthropic.com https://js.intercomcdn.com https://downloads.intercomcdn.com https://downloads.intercomcdn.eu https://downloads.au.intercomcdn.com blob: https://media.platform.claude.com; upgrade-insecure-requests",
+      "strict-transport-security": "max-age=31536000; includeSubDomains; preload",
+      "x-frame-options": "SAMEORIGIN",
+      "cross-origin-opener-policy": "same-origin-allow-popups"
+    },
+    "https://support.claude.com/": {
+      "content-security-policy": "default-src 'self'; base-uri 'self'; connect-src 'self' wss://*.intercom.io https://*.intercom.io https://*.intercom.com https://*.fin.ai https://*.intercom-messenger.com wss://*.intercom-messenger.com https://*.intercom-chat.com wss://*.intercom-chat.com https://uploads.intercomcdn.com https://uploads.intercomcdn.eu https://uploads.au.intercomcdn.com https://uploads.intercomusercontent.com https://*.google-analytics.com https://*.analytics.google.com https://analytics.google.com https://stats.g.doubleclick.net https://cdn.cookielaw.org https://*.onetrust.com; font-src data: https:; frame-ancestors 'self' https://intercomrades.support https://intercom.skilljar.com https://academy.fin.ai https://academy.intercom.com https://academy.guests.intercom.com https://app.intercom.com https://app.eu.intercom.com https://app.au.intercom.com https://intercomrades.intercom.com https://intercomrades.eu.intercom.com https://intercomrades.au.intercom.com https://fin.ai https://app.fin.ai https://app.eu.fin.ai https://app.au.fin.ai; frame-src 'self' https://platform.twitter.com https://staticxx.facebook.com https://fast.wistia.net https://fast.wistia.com https://www.useloom.com https://www.loom.com https://play.vidyard.com https://player.vimeo.com https://web.microsoftstream.com https://share.synthesia.io https://embed.app.guidde.com https://embed.eu.guidde.com https://share.descript.com https://app.guideflow.com https://app.supademo.com https://supercut.ai https://demo.arcade.software https://arcade.software https://www.arcade.software https://watchclueso.com https://www.tella.tv https://www.tella.com https://help.trainn.co https://*.portal.trainn.co https://app.storylane.io https://js.storylane.io https://app.storylane.com https://js.storylane.com https://capture.navattic.com https://share.zight.com https://guideless.ai https://scribehow.com https://scribe.com https://zoom.us https://*.zoom.us https://player.mux.com https://www.facebook.com https://www.youtube.com https://www.youtube-nocookie.com https://content.jwplatform.com https://cdn.jwplayer.com https://players.brightcove.net https://intercom-sheets.com https://www.intercom-reporting.com https://*.sharepoint.com https://www.googletagmanager.com; img-src data: blob: https: http:; manifest-src 'self'; media-src data: blob: https:; object-src 'self' https://static.intercomassets.com; script-src 'self' https://connect.facebook.net https://platform.twitter.com https://static.intercomassets.com https://googleadservices.com https://googletagmanager.com https://google-analytics.com https://widget.intercom.io https://js.intercomcdn.com https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://intercom.help https://intercom-help.eu https://au.intercom.help https://cdn.cookielaw.org; style-src 'self' 'unsafe-inline' https://fonts.intercomcdn.com https://static.intercomassets.com https://static.intercomcdn.com https://marketing.intercomassets.com https://marketing.intercomcdn.com https://intercom.help https://intercom-help.eu https://au.intercom.help https://static.intercomassets.eu https://static.au.intercomassets.com",
+      "strict-transport-security": "max-age=31536000; includeSubDomains; preload",
+      "x-frame-options": "DENY"
+    },
+    "https://support.claude.com/en/": {
+      "content-security-policy": "default-src 'self'; base-uri 'self'; connect-src 'self' wss://*.intercom.io https://*.intercom.io https://*.intercom.com https://*.fin.ai https://*.intercom-messenger.com wss://*.intercom-messenger.com https://*.intercom-chat.com wss://*.intercom-chat.com https://uploads.intercomcdn.com https://uploads.intercomcdn.eu https://uploads.au.intercomcdn.com https://uploads.intercomusercontent.com https://*.google-analytics.com https://*.analytics.google.com https://analytics.google.com https://stats.g.doubleclick.net https://cdn.cookielaw.org https://*.onetrust.com; font-src data: https:; frame-ancestors 'self' https://intercomrades.support https://intercom.skilljar.com https://academy.fin.ai https://academy.intercom.com https://academy.guests.intercom.com https://app.intercom.com https://app.eu.intercom.com https://app.au.intercom.com https://intercomrades.intercom.com https://intercomrades.eu.intercom.com https://intercomrades.au.intercom.com https://fin.ai https://app.fin.ai https://app.eu.fin.ai https://app.au.fin.ai; frame-src 'self' https://platform.twitter.com https://staticxx.facebook.com https://fast.wistia.net https://fast.wistia.com https://www.useloom.com https://www.loom.com https://play.vidyard.com https://player.vimeo.com https://web.microsoftstream.com https://share.synthesia.io https://embed.app.guidde.com https://embed.eu.guidde.com https://share.descript.com https://app.guideflow.com https://app.supademo.com https://supercut.ai https://demo.arcade.software https://arcade.software https://www.arcade.software https://watchclueso.com https://www.tella.tv https://www.tella.com https://help.trainn.co https://*.portal.trainn.co https://app.storylane.io https://js.storylane.io https://app.storylane.com https://js.storylane.com https://capture.navattic.com https://share.zight.com https://guideless.ai https://scribehow.com https://scribe.com https://zoom.us https://*.zoom.us https://player.mux.com https://www.facebook.com https://www.youtube.com https://www.youtube-nocookie.com https://content.jwplatform.com https://cdn.jwplayer.com https://players.brightcove.net https://intercom-sheets.com https://www.intercom-reporting.com https://*.sharepoint.com https://www.googletagmanager.com; img-src data: blob: https: http:; manifest-src 'self'; media-src data: blob: https:; object-src 'self' https://static.intercomassets.com; script-src 'self' https://connect.facebook.net https://platform.twitter.com https://static.intercomassets.com https://googleadservices.com https://googletagmanager.com https://google-analytics.com https://widget.intercom.io https://js.intercomcdn.com https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://intercom.help https://intercom-help.eu https://au.intercom.help https://cdn.cookielaw.org 'nonce-N7cNim3XtfH8596XaII8WgJQN3vRwBebBfNqboHr1d4'; style-src 'self' 'unsafe-inline' https://fonts.intercomcdn.com https://static.intercomassets.com https://static.intercomcdn.com https://marketing.intercomassets.com https://marketing.intercomcdn.com https://intercom.help https://intercom-help.eu https://au.intercom.help https://static.intercomassets.eu https://static.au.intercomassets.com",
+      "strict-transport-security": "max-age=31536000; includeSubDomains; preload",
+      "x-frame-options": "DENY"
+    }
+  },
+  "websockets": [
+    {
+      "flow": "support",
+      "url": "wss://nexus-websocket-a.intercom.io/pubsub/5-fKpMoodqPDucc6o0tm9aZ534uTYwyzlb5rzyuTw92u2cZukqKNa1C3L6u59XpVy3PlRkJ5nHR9Xs1vNPfo3sXzbCV8XAx_K0FsbW"
+    }
+  ],
+  "mobile_flows": [
+    {
+      "name": "mobile_landing",
+      "url": "https://claude.ai/",
+      "status": 403,
+      "title": "Just a moment...",
+      "signals": {
+        "challenge_markers": [],
+        "body_chars": 257,
+        "has_password_field": "<redacted>"
+      },
+      "errors": [],
+      "frames": [
+        "https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/b/turnstile/f/av0/rch/edt9e/0x4AAAAAAADnPIDROrmt1Wwj/light/fbE/new/normal",
+        "https://claude.ai/"
+      ]
+    },
+    {
+      "name": "mobile_login",
+      "url": "https://claude.ai/login",
+      "status": 403,
+      "title": "Just a moment...",
+      "signals": {
+        "challenge_markers": [],
+        "body_chars": 257,
+        "has_password_field": "<redacted>"
+      },
+      "errors": [],
+      "frames": [
+        "https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/b/turnstile/f/av0/rch/bfbv0/0x4AAAAAAADnPIDROrmt1Wwj/light/fbE/new/normal",
+        "https://claude.ai/login"
+      ]
+    },
+    {
+      "name": "mobile_new_chat",
+      "url": "https://claude.ai/new",
+      "status": 403,
+      "title": "Just a moment...",
+      "signals": {
+        "challenge_markers": [],
+        "body_chars": 257,
+        "has_password_field": "<redacted>"
+      },
+      "errors": [],
+      "frames": [
+        "https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/b/turnstile/f/av0/rch/yg9lo/0x4AAAAAAADnPIDROrmt1Wwj/light/fbE/new/normal",
+        "https://claude.ai/new"
+      ]
+    }
+  ],
+  "notes": [
+    "flow api_root failed: Page.goto: net::ERR_NAME_NOT_RESOLVED at https://api.claude.ai/\nCall log:\n  - navigating to \"https://api.claude.ai/\", waiting until \"domcontentloaded\"\n"
+  ],
+  "js_bundle_origins": {
+    "bundles_fetched": [
+      "https://claude.ai/cdn-cgi/challenge-platform/h/b/orchestrate/chl_page/v1"
+    ],
+    "origins": {}
+  }
+}

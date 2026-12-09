@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  HTTPS only, everywhere, with system trust anchors only.
+
+  * cleartextTrafficPermitted="false" in the base config refuses plain HTTP for every connection in the
+    app. This mirrors the runtime policy, which also refuses http:// URLs.
+  * trust-anchors = system only: no user-added CAs, so an installed "debug" proxy certificate cannot be
+    used to intercept the app's traffic. There is no <debug-overrides> block, so debug builds are just
+    as strict as release.
+  * The <domain-config> below is *documentation of intent*, not a permission list: Android's network
+    security config cannot express an allow-list (every host is still reachable at the platform level).
+    The enforced allow-list lives in code (ClaudeAllowlist + UrlPolicy + the in-app egress proxy). These
+    entries exist so an operator reading the config sees the same host set the code enforces, and
+    ManifestPolicyTest fails the build if the two drift apart.
+
+  Hosts listed here are the ones the app can load or fetch, generated from ClaudeAllowlist. Hosts the app
+  hands to the system browser are deliberately absent: they are never reached by this process.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="false">claude.ai</domain>
+        <domain includeSubdomains="false">www.claude.ai</domain>
+        <domain includeSubdomains="false">api.claude.ai</domain>
+        <domain includeSubdomains="false">accounts.google.com</domain>
+        <domain includeSubdomains="false">ssl.gstatic.com</domain>
+        <domain includeSubdomains="false">www.gstatic.com</domain>
+        <domain includeSubdomains="false">apis.google.com</domain>
+        <domain includeSubdomains="false">fonts.gstatic.com</domain>
+        <domain includeSubdomains="false">lh3.googleusercontent.com</domain>
+        <domain includeSubdomains="false">appleid.apple.com</domain>
+        <domain includeSubdomains="false">idmsa.apple.com</domain>
+        <domain includeSubdomains="false">appleid.cdn-apple.com</domain>
+        <domain includeSubdomains="false">challenges.cloudflare.com</domain>
+        <domain includeSubdomains="false">brunhild.challenges.cloudflare.com</domain>
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </domain-config>
+</network-security-config>

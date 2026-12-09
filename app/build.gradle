@@ -1,0 +1,119 @@
+plugins {
+    alias(libs.plugins.android.application)
+}
+
+// ------------------------------------------------------------------------------------------------
+// Identity
+//
+// One place to change the package / application id. Keeping them equal means an installed build is
+// merely *upgraded* by the next one instead of living beside it, and it keeps the intent filters
+// unambiguous. buildConfigField carries the same value into code so nothing else needs to repeat it.
+// ------------------------------------------------------------------------------------------------
+def appPackage = "app.claudewebview.locked"
+def primaryUrl = "https://claude.ai/"
+
+// ------------------------------------------------------------------------------------------------
+// Signing
+//
+// A release build is signed only when a key is supplied through the environment (CI passes GitHub
+// secrets). There is intentionally NO committed keystore: a private key in a public repository is a
+// key that every attacker has. Without a key, `assembleRelease` produces an unsigned APK and the CI
+// workflow says so instead of shipping something that cannot be installed over the previous build.
+// ------------------------------------------------------------------------------------------------
+def signingKeystorePath = System.getenv("SIGNING_KEYSTORE_PATH")
+def signingStorePassword = System.getenv("SIGNING_STORE_PASSWORD")
+def signingKeyAlias = System.getenv("SIGNING_KEY_ALIAS")
+def signingKeyPassword = System.getenv("SIGNING_KEY_PASSWORD")
+def hasReleaseSigning = signingKeystorePath && signingStorePassword && signingKeyAlias && signingKeyPassword
+
+android {
+    namespace appPackage
+    compileSdk 35
+
+    defaultConfig {
+        applicationId appPackage
+        // WebView is updated through Google Play independently of the OS, so a low minSdk still gets
+        // a current Chromium. 26 (Android 8.0) is the floor here because the app relies on
+        // WebViewFeature.PROXY_OVERRIDE's behaviour and on API 26's Safe Browsing callbacks.
+        minSdk 26
+        targetSdk 35
+        versionCode 1
+        versionName "1.0.0"
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        buildConfigField "String", "PRIMARY_URL", "\"${primaryUrl}\""
+    }
+
+    buildFeatures {
+        buildConfig true
+    }
+
+    signingConfigs {
+        if (hasReleaseSigning) {
+            release {
+                storeFile file(signingKeystorePath)
+                storePassword signingStorePassword
+                keyAlias signingKeyAlias
+                keyPassword signingKeyPassword
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            // Not minified: the value of this project is that its security behaviour is auditable,
+            // and there is no third-party code to strip.
+            minifyEnabled false
+            shrinkResources false
+            if (hasReleaseSigning) {
+                signingConfig signingConfigs.release
+            }
+        }
+        debug {
+            // Same applicationId on purpose: a debug build replaces the installed one rather than
+            // sitting next to it.
+            minifyEnabled false
+            applicationIdSuffix "" // explicit: no per-variant id
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    lint {
+        // Newer lint versions add rules between releases. The security invariants are enforced by
+        // the unit tests; lint findings are still published as a report by CI.
+        abortOnError false
+        checkReleaseBuilds false
+        warningsAsErrors false
+    }
+
+    testOptions {
+        unitTests.returnDefaultValues = false
+        unitTests.all {
+            // Show every test in the log so a CI reader can see the allow-list cases by name.
+            testLogging {
+                events "passed", "skipped", "failed"
+                exceptionFormat "full"
+            }
+        }
+    }
+}
+
+dependencies {
+    // ProxyController: the only supported way to route *every* WebView connection (including
+    // WebSockets, which no WebViewClient hook ever sees) through the in-app egress policy.
+    implementation(libs.androidx.webkit)
+    // Pull-to-refresh container for the primary WebView.
+    implementation(libs.androidx.swiperefreshlayout)
+
+    // The policy layer is pure Java, so it is verified with plain JUnit on the JVM.
+    testImplementation(libs.junit)
+
+    // On-device verification of the real WebView behaviour.
+    androidTestImplementation(libs.androidx.test.ext.junit)
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.test.core)
+    androidTestImplementation(libs.androidx.test.rules)
+}

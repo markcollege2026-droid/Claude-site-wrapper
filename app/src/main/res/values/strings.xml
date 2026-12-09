@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Claude (Web)</string>
+    <string name="overlay_title_blocked">Blocked by this app</string>
+    <string name="overlay_title_error">Could not load claude.ai</string>
+    <string name="overlay_reload">Back to claude.ai</string>
+    <string name="overlay_copy">Copy diagnostics</string>
+    <string name="overlay_dismiss">Dismiss</string>
+    <string name="overlay_footer">This app only opens claude.ai, the first-party services listed in its README, and the sign-in or consent pages shown in its secure window. Nothing is sent anywhere else.</string>
+    <string name="auth_window_title">Sign in</string>
+    <string name="auth_window_close">Close</string>
+    <string name="auth_window_footer">This page is served by the provider inside this app. The app never sees or stores what you type here.</string>
+
+    <string name="egress_unavailable">This app could not switch on its network guard, so it has not loaded anything.\n\n%1$s</string>
+    <string name="renderer_restarted">The page\'s engine restarted; claude.ai is being reloaded.</string>
+    <string name="exit_hint">Press back again to close</string>
+    <string name="external_link_hint">Opened in your browser</string>
+    <string name="external_link_blocked">That link is not on this app\'s list of external links</string>
+    <string name="blocked_navigation">Blocked: %1$s</string>
+    <string name="blocked_page_body">%1$s</string>
+    <string name="network_error">claude.ai could not be reached. Check the connection and try again.</string>
+    <string name="tls_blocked">The certificate could not be verified, and this app never bypasses a TLS error.</string>
+    <string name="download_started">Downloading %1$s</string>
+    <string name="download_failed">Could not start that download</string>
+    <string name="download_blocked">Blocked an unsafe download</string>
+    <string name="media_blocked">Camera and microphone access are disabled in this app</string>
+    <string name="geolocation_blocked">Location access is disabled in this app</string>
+    <string name="file_picker_blocked">Could not open the file picker</string>
+    <string name="popup_blocked">Pop-up blocked</string>
+    <string name="diagnostics_copied">Diagnostics copied to the clipboard</string>
+    <string name="other_apps_blocked">This app does not open other apps</string>
+</resources>

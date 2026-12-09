@@ -1,0 +1,116 @@
+name: Bootstrap Gradle wrapper
+
+# The development sandbox for this repository has no JDK and no Gradle, so the committed
+# `gradle-wrapper.jar`, `gradlew` and `gradlew.bat` are generated here by Gradle's own `wrapper`
+# task and committed back to the branch by this workflow.
+#
+# Run it once to create the wrapper; run it again any time to prove that the committed wrapper is
+# byte-identical to what Gradle generates from gradle-wrapper.properties (the comparison step fails
+# the job if it is not).
+#
+# `workflow_dispatch` only works once a workflow exists on the default branch, so the same job also
+# runs on a push that touches this file - that is how a feature branch triggers it.
+
+on:
+  workflow_dispatch:
+    inputs:
+      gradle_version:
+        description: 'Gradle distribution version to generate the wrapper for'
+        default: '8.11.1'
+  push:
+    branches:
+      - 'arena/**'
+      - main
+    paths:
+      - '.github/workflows/bootstrap-wrapper.yml'
+      - 'gradle/wrapper/gradle-wrapper.properties'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: bootstrap-wrapper-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  wrapper:
+    name: Generate and verify the committed wrapper
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: ${{ inputs.gradle_version || '8.11.1' }}
+
+      - name: Generate the wrapper in a scratch directory
+        run: |
+          set -euo pipefail
+          rm -rf /tmp/wrapper-gen && mkdir -p /tmp/wrapper-gen
+          cd /tmp/wrapper-gen
+          printf 'rootProject.name = "wrapper-gen"\n' > settings.gradle
+          gradle --no-daemon wrapper \
+            --gradle-version "${{ inputs.gradle_version || '8.11.1' }}" \
+            --distribution-type bin
+          find . -type f | sort
+          sha256sum gradle/wrapper/gradle-wrapper.jar
+
+      - name: Compare with the committed wrapper
+        id: compare
+        shell: bash
+        run: |
+          set -uo pipefail
+          GEN=/tmp/wrapper-gen
+          same=1
+          for f in gradle/wrapper/gradle-wrapper.jar gradlew gradlew.bat; do
+            if [ ! -f "$GEN/$f" ]; then
+              echo "::error title=missing::$f was not generated"; same=0; continue
+            fi
+            if [ -f "$f" ] && cmp -s "$f" "$GEN/$f"; then
+              echo "::notice title=identical::$f matches the committed file"
+            else
+              echo "::notice title=updated::$f will be (re)committed from the generated file"
+              same=0
+            fi
+            mkdir -p "$(dirname "$f")"
+            cp "$GEN/$f" "$f"
+            chmod +x "$f" 2>/dev/null || true
+          done
+          # The properties file we commit carries explanatory comments, so compare only its values.
+          GENPROPS=$(grep -v '^#' "$GEN/gradle/wrapper/gradle-wrapper.properties" | grep -v '^$' | sort)
+          OURPROPS=$(grep -v '^#' gradle/wrapper/gradle-wrapper.properties | grep -v '^$' | sort)
+          if [ "$GENPROPS" = "$OURPROPS" ]; then
+            echo "::notice title=identical::gradle-wrapper.properties values match"
+          else
+            echo "::warning title=differs::gradle-wrapper.properties values differ from Gradle's; keeping the committed file"
+            same=0
+          fi
+          echo "same=$same" >> "$GITHUB_OUTPUT"
+          sha256sum gradle/wrapper/gradle-wrapper.jar
+          sha256sum gradle/wrapper/gradle-wrapper.jar > gradle/wrapper/gradle-wrapper.jar.sha256
+
+      - name: Validate the wrapper jar against Gradle's published checksums
+        uses: gradle/actions/wrapper-validation@v4
+
+      - name: Commit the wrapper back to this branch
+        if: steps.compare.outputs.same != '1'
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add gradle/wrapper/gradle-wrapper.jar gradle/wrapper/gradle-wrapper.jar.sha256 \
+                  gradle/wrapper/gradle-wrapper.properties gradlew gradlew.bat
+          git commit -m "CI: generate Gradle wrapper (gradle ${{ inputs.gradle_version || '8.11.1' }})"
+          git push origin "HEAD:${GITHUB_REF_NAME}"

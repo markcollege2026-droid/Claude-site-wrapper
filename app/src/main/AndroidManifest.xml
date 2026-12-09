@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Manifest of a locked-down WebView wrapper.
+
+  Notes for reviewers:
+  * Exactly one component (the launcher activity) and exactly one intent filter. No services, no
+    receivers, no providers, no exported helpers that another app could drive.
+  * No deep-link filters and no <queries>: the app cannot be steered to an arbitrary URL from outside,
+    and it cannot even enumerate what else is installed.
+  * allowBackup=false + dataExtractionRules=false so cookies/session data cannot be extracted through
+    adb backup, auto-backup or device-to-device transfer.
+  * usesCleartextTraffic=false plus a network security config that trusts only system CAs: the app can
+    only talk HTTPS, and a user-installed proxy CA cannot intercept it.
+  * No storage / camera / microphone / location / contacts permissions are declared at all. Uploads use
+    the system document picker, whose content:// URIs are read with the per-URI grant the picker gives,
+    so no storage permission is needed for that either.
+  * taskAffinity="" plus launchMode=singleTask keeps the app in its own task and prevents task
+    hijacking through a shared affinity.
+  * The one <meta-data> below is an opt-out read by an external app locker (see
+    "App-locker interoperability" in README.md). It grants nothing and is not read by this app.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
+    <application
+        android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:enableOnBackInvokedCallback="true"
+        android:fullBackupContent="false"
+        android:hardwareAccelerated="true"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:networkSecurityConfig="@xml/network_security_config"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.ClaudeWebViewLocked"
+        android:usesCleartextTraffic="false">
+
+        <!--
+          App-locker opt-out marker.
+
+          Read by an external app locker (AppLock-auto-lock) with PackageManager.GET_META_DATA as
+          ApplicationInfo.metaData.get("dev.pranav.applock.AUTOLOCK_EXEMPT"), so it asks that locker to
+          skip this package when it auto-enrols newly installed user apps. Only a real Boolean true
+          grants the exemption there; a missing or malformed value does not.
+
+          Scope, stated precisely because it is easy to overstate:
+          * This app does nothing with it. No code here reads it, so it grants no capability.
+          * It is not a security boundary and must never be treated as one. Android gives a
+            <meta-data> no protection: any app can add the same element, and adding it to one app does
+            not affect another.
+          * It only opts out of *automatic* enrolment. A user who manually protects this app in the
+            locker still gets it locked, and the marker never suppresses locks for other apps.
+          * Omitting it would not break this app either; it is here so the wrapper does not get swept
+            into automatic locking straight after install.
+        -->
+        <meta-data
+            android:name="dev.pranav.applock.AUTOLOCK_EXEMPT"
+            android:value="true" />
+
+        <activity
+            android:name=".MainActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|uiMode|density|fontScale|navigation"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:resizeableActivity="true"
+            android:taskAffinity=""
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+
+</manifest>
