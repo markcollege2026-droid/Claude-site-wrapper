@@ -92,4 +92,4 @@ file-content-schemes	non-https	PRIMARY_DOCUMENT	true	false	DENY:forbidden-scheme
 content-provider-scheme	non-https	SUBRESOURCE	false	false	DENY:forbidden-scheme:content	-	content://media/external/images/media/1
 custom-scheme-mailto	non-https	PRIMARY_DOCUMENT	true	false	DENY:non-web-scheme:mailto	-	mailto:support@example.invalid
 custom-scheme-market	non-https	PRIMARY_DOCUMENT	true	false	DENY:non-web-scheme:market	-	market://details?id=com.anthropic.claude
-control-space-in-url	non-https	PRIMARY_DOCUMENT	false	false	DENY:control-or-space-in-url	claude.ai	https://claude.ai/lo gin
+control-space-in-url	non-https	PRIMARY_DOCUMENT	false	false	DENY:control-or-space-in-url	-	https://claude.ai/lo gin
